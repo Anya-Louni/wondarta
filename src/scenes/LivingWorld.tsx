@@ -11,6 +11,8 @@ import { Terrain, segDist, type Zone } from '../three/Terrain';
 import { useQuality } from '../three/quality';
 import { Grass, Pond, Reeds } from '../three/props';
 import { Critter } from '../three/Critter';
+import { Scenery, Turning } from './scenery/Scenery';
+import { wildSet } from './scenery/wilds';
 import { MEADOW, Meadow } from './Meadow';
 import { preloadReal } from '../models/real';
 
@@ -64,10 +66,6 @@ function ZoneLabel({ position, text }: { position: [number, number, number]; tex
 type Placed = [NatureId, number, number, number, number?]; // id, x, z, fit, rotY
 
 const SAVANNA_SET: Placed[] = [
-  ['tree_plateau', -17, -3, 5.5, 0.4],
-  ['tree_plateau', -6, 3.5, 4.6, 2.1],
-  ['tree_plateau', -19, -15, 5, 1.2],
-  ['tree_plateau', -11, -18, 4.2, 2.8],
   ['rock_largeA', -9, 4.5, 1.6, 0.8],
   ['rock_smallC', -13, -3, 0.7, 0.2],
   ['plant_bush', -15, 0, 1.2, 0],
@@ -77,15 +75,6 @@ const SAVANNA_SET: Placed[] = [
 ];
 
 const FOREST_SET: Placed[] = [
-  ['tree_pineTallA_detailed', -5, -20, 7, 0.3],
-  ['tree_pineRoundA', 0, -23, 6, 1.1],
-  ['tree_pineTallA_detailed', 9, -21, 7.5, 2.2],
-  ['tree_pineRoundC', 11, -15, 5.5, 0.6],
-  ['tree_pineDefaultA', -7, -12, 5.2, 1.8],
-  ['tree_pineRoundA', 7, -24.5, 6.5, 2.9],
-  ['tree_detailed', -1.5, -20.5, 5.5, 0.1],
-  ['tree_fat', 13, -20, 5, 1.5],
-  ['tree_oak', -2.5, -11.5, 7.5, 0.7], // the mighty oak of the oak hotspot
   ['plant_bushDetailed', 2, -16, 1.4, 0.3],
   ['plant_bushLarge', -8, -17, 1.8, 1],
   ['mushroom_red', 1.2, -18.6, 0.5, 0],
@@ -153,6 +142,15 @@ export function LivingWorld() {
       <Grass count={620} area={forestGrass} color="#3f9a3a" keep={offPath} />
       <Grass count={260} area={meadowGrass} color="#6cc24f" keep={offPath} />
 
+      <Scenery make={wildSet} />
+      {[0, 2.4].map((a, i) => (
+        <group key={a} rotation-y={a}>
+          <Turning position={[i ? 8 : -10, 13 + i * 3, -6]} speed={-0.14} bob={0.5}>
+            <Model id="eagle" position={[11, 0, 0]} fit={2.6} />
+          </Turning>
+        </group>
+      ))}
+
       {/* SAVANNA */}
       <ZoneLabel position={[SAVANNA.x, 4.5, SAVANNA.z + 3]} text={t('zones.savanna')} />
       <Suspense fallback={null}>
@@ -189,11 +187,11 @@ export function LivingWorld() {
       <Model id="sunflower" position={[9.8, 0, -11]} fit={2.2} rotation-y={face(9.8, -11)} />
 
       {/* ATLAS CORNER: the globe post, and the three animals from far away */}
-      <mesh position={[6.2, 0.55, 3.4]}>
+      <mesh position={[6.2, 0.55, 1.4]}>
         <cylinderGeometry args={[0.12, 0.16, 1.1, 10]} />
         <meshStandardMaterial color="#c9a25a" roughness={0.6} />
       </mesh>
-      <Critter id="globe" position={[6.2, 1.35, 3.4]} fit={0.9} move="flit" noticeRange={0} say={t('critters.tap')} />
+      <Critter id="globe" position={[6.2, 1.35, 1.4]} fit={0.9} move="flit" noticeRange={0} say={t('critters.tap')} />
       <Critter id="panda" position={[8.2, 0, 4.2]} fit={1.4} rotationY={face(8.2, 4.2)} say={t('critters.panda')} />
       <Critter id="kangaroo" position={[4.6, 0, 5.4]} fit={1.7} rotationY={face(4.6, 5.4)} move="hop" say={t('critters.kangaroo')} />
       <Critter id="penguin" position={[7.4, 0, 6.2]} fit={1.1} rotationY={face(7.4, 6.2)} say={t('critters.penguin')} />
@@ -203,11 +201,11 @@ export function LivingWorld() {
       <Meadow sayBee={t('critters.bee')} sayButterfly={t('critters.butterfly')} saySunflower={t('critters.sunflower')} />
 
       {/* SOUND SAFARI: a listening post by the entrance */}
-      <mesh position={[-3.6, 0.55, 6.8]}>
+      <mesh position={[-5.3, 0.55, 6.6]}>
         <cylinderGeometry args={[0.1, 0.14, 1.1, 10]} />
         <meshStandardMaterial color="#c9a25a" roughness={0.6} />
       </mesh>
-      <Critter id="speaker" position={[-3.6, 1.1, 6.8]} fit={0.7} rotationY={face(-3.6, 6.8)} move="breathe" noticeRange={0} say={t('critters.listen')} />
+      <Critter id="speaker" position={[-5.3, 1.1, 6.6]} fit={0.7} rotationY={face(-3.6, 6.8)} move="breathe" noticeRange={0} say={t('critters.listen')} />
 
       {/* POND */}
       <ZoneLabel position={[POND.x, 3.6, POND.z]} text={t('zones.pond')} />

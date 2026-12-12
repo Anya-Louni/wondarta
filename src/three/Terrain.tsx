@@ -33,13 +33,15 @@ export interface Zone {
  * rolling hills beyond `flatRadius`, and vertex colours painting zones and
  * dirt paths. A single draw call.
  */
+const NONE: never[] = [];
+
 export function Terrain({
   size = 96,
   segments = 110,
   flatRadius = 25,
   base = '#8fd46b',
-  zones = [],
-  paths = [],
+  zones = NONE,
+  paths = NONE,
   pathColor = '#dcc58e',
   hill = '#79c35a',
   detail = 4,

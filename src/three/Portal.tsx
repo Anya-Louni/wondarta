@@ -6,8 +6,9 @@ import { Label3D } from './Label3D';
 import { Color, Group, ShaderMaterial } from 'three';
 import { Home } from 'lucide-react';
 import { Model, type ModelId } from '../models';
-import { player } from './playerState';
+import { player, walkTo } from './playerState';
 import { Glow } from './Environment';
+import { archOpening, archStonework, stoneMaterial } from './stone';
 
 interface Props {
   position: [number, number, number];
@@ -34,6 +35,15 @@ const portalFrag = `uniform float t; uniform vec3 a; uniform vec3 b; varying vec
     c += pow(1.0 - r, 3.0) * 0.6;
     gl_FragColor = vec4(c, 0.92);
   }`;
+
+/** In a stone arch the light sits back inside, so its edges fall into shade. */
+const archFrag = portalFrag.replace(
+  'gl_FragColor = vec4(c, 0.92);',
+  `float edge = min(min(vUv.x, 1.0 - vUv.x) * 2.34, vUv.y * 3.67 + 0.1);
+    vec2 q = vUv * vec2(2.34, 3.67) - vec2(1.17, 2.5);
+    if (q.y > 0.0) edge = 1.17 - length(q);
+    gl_FragColor = vec4(c * mix(0.62, 1.0, smoothstep(0.0, 0.32, edge)), 1.0);`,
+);
 
 /**
  * A glowing doorway. Walk into it to go through. It only triggers once the
@@ -63,7 +73,16 @@ export function Portal({ position, rotationY, color, glow, label, emblem, home, 
 
   const isDen = variant === 'den';
   return (
-    <group position={position} rotation-y={rotationY}>
+    <group
+      position={position}
+      rotation-y={rotationY}
+      onClick={(e) => {
+        // tap a doorway to walk through it (touch screens have no keys)
+        if (e.delta > 6) return;
+        e.stopPropagation();
+        walkTo(position[0], position[2]);
+      }}
+    >
       {isDen ? (
         <>
           {/* woven nest ring */}
@@ -86,24 +105,10 @@ export function Portal({ position, rotationY, color, glow, label, emblem, home, 
         </>
       ) : (
         <>
-          {/* pillars + arch in glossy white */}
-          {[-1.25, 1.25].map((x) => (
-            <mesh key={x} position={[x, 1.25, 0]}>
-              <cylinderGeometry args={[0.16, 0.2, 2.5, 16]} />
-              <meshStandardMaterial color="#f7fbff" roughness={0.12} metalness={0.05} envMapIntensity={1.5} />
-            </mesh>
-          ))}
-          <mesh position={[0, 2.5, 0]}>
-            <torusGeometry args={[1.25, 0.16, 12, 40, Math.PI]} />
-            <meshStandardMaterial color="#f7fbff" roughness={0.12} metalness={0.05} envMapIntensity={1.5} />
-          </mesh>
-          <mesh position={[0, 1.25, 0]}>
-            <planeGeometry args={[2.34, 2.5]} />
-            <shaderMaterial ref={mat} uniforms={uniforms} vertexShader={portalVert} fragmentShader={portalFrag} transparent />
-          </mesh>
-          <mesh position={[0, 2.5, 0]}>
-            <circleGeometry args={[1.17, 32, 0, Math.PI]} />
-            <meshBasicMaterial color={glow} transparent opacity={0.85} />
+          {/* the whole stone doorway is one mesh, shared by every portal */}
+          <mesh geometry={archStonework()} material={stoneMaterial()} />
+          <mesh geometry={archOpening()} userData={{ noShadow: true }}>
+            <shaderMaterial ref={mat} uniforms={uniforms} vertexShader={portalVert} fragmentShader={archFrag} transparent />
           </mesh>
         </>
       )}
@@ -112,9 +117,10 @@ export function Portal({ position, rotationY, color, glow, label, emblem, home, 
           <Model id={emblem} fit={isDen ? 1.1 : 1.25} anchor="center" />
         </group>
       )}
-      <Glow color={glow} size={isDen ? 5 : 5.5} opacity={0.55} position={[0, 1.7, -0.2]} />
+      {/* drawn first: the halo belongs around the stone, never across the opening */}
+      <Glow color={glow} size={isDen ? 5 : 5.5} opacity={0.55} position={[0, 1.7, -0.2]} renderOrder={-1} />
       <Sparkles count={18} scale={[2.2, 2.6, 1]} position={[0, 1.6, 0.3]} size={3} speed={0.4} color={glow} />
-      <Label3D position={[0, isDen ? 3.6 : 3.35, 0]} distanceFactor={18}>
+      <Label3D position={[0, isDen ? 3.6 : 4.6, 0]} distanceFactor={18}>
         <div className="plaque" style={{ '--accent': color } as React.CSSProperties}>
           {home ? <Home className="i" style={{ color: 'var(--sky-600)' }} /> : <span className="dot" />}
           <span>

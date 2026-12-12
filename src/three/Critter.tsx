@@ -17,7 +17,7 @@ import { useQuality } from './quality';
  */
 
 /** Procedural models that can stand in while a downloaded one loads. */
-const TOY = new Set<string>(['elephant', 'lion', 'giraffe', 'zebra', 'rhino', 'hippo', 'fox', 'deer', 'rabbit', 'owl', 'frog', 'panda', 'kangaroo', 'penguin', 'sunflower', 'butterfly']);
+const TOY = new Set<string>(['elephant', 'lion', 'giraffe', 'zebra', 'rhino', 'hippo', 'fox', 'deer', 'rabbit', 'owl', 'frog', 'panda', 'kangaroo', 'penguin', 'sunflower', 'butterfly', 'heart-organ', 'brain', 'lungs']);
 
 export type CritterMove = 'breathe' | 'graze' | 'hop' | 'flit' | 'sway' | 'swim';
 

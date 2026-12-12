@@ -95,7 +95,7 @@ export function Player({ bounds, speed = 6.6, eye = 1.55 }: Props) {
   }, [gl]);
 
   useFrame((state, dt) => {
-    const step = Math.min(dt, 0.05);
+    const step = Math.min(dt, 0.1); // keeps walking at full speed down to 10 fps on slow phones
     let mx = 0;
     let mz = 0;
     let turn = 0;

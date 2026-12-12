@@ -7,11 +7,10 @@ import { sfx } from '../audio/sfx';
 import { Player, type Bounds } from './Player';
 import { Hotspot } from './Hotspot';
 import { Portal } from './Portal';
-import { Mascot } from './Mascot';
+import { Mascot, type MascotSpot } from './Mascot';
 import { GradientSky, SoftLights } from './Environment';
 import { Atmosphere, Clouds, GroundShadows } from './World';
 import { placePlayer, walkTo } from './playerState';
-import type { Vector3 } from 'three';
 
 export interface ShellProps {
   hotspots: HotspotData[];
@@ -26,7 +25,7 @@ export interface ShellProps {
   shadowSize?: number;
   clouds?: boolean;
   /** where Wondoo should fly instead of following (Wonder tours) */
-  mascotChase?: { current: Vector3 | null };
+  mascotChase?: MascotSpot;
   children: ReactNode;
 }
 

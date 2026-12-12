@@ -14,6 +14,7 @@ import { renderThumb } from './index';
  *   yaw     turns the file so the animal faces +Z, like the procedural models
  *   idle    animation clip to loop, when the file has one
  *   hop     animation clip to play when a kid taps it
+ *   file    path under public/models, when it is not in real/
  */
 export const REAL = {
   elephant: { yaw: 0 },
@@ -38,11 +39,18 @@ export const REAL = {
   monarch: { yaw: -Math.PI / 2 },
   whale: { yaw: 0 },
   octopus: { yaw: 0 },
-} as Record<string, { yaw: number; idle?: string; hop?: string }>;
+  // the organs of the glass body, from MRI scans
+  'heart-organ': { yaw: 0, file: 'body/heart' },
+  brain: { yaw: 0, file: 'body/brain' },
+  lungs: { yaw: 0, file: 'body/lungs' },
+  stomach: { yaw: 0, file: 'body/stomach' },
+  liver: { yaw: 0, file: 'body/liver' },
+  kidneys: { yaw: 0, file: 'body/kidneys' },
+} as Record<string, { yaw: number; idle?: string; hop?: string; file?: string }>;
 
 export type RealId = keyof typeof REAL;
 export const hasReal = (id: string): id is RealId => id in REAL;
-const url = (id: string) => `./models/real/${id}.glb`;
+const url = (id: string) => `./models/${REAL[id].file ?? `real/${id}`}.glb`;
 
 /** Poly models often come glossy-black-lit; matte them to sit with the rest of the world. */
 function soften(m: Material) {

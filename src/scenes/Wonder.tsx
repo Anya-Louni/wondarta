@@ -1,44 +1,36 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CanvasTexture, DoubleSide, Group, Mesh, Shape, Vector3 } from 'three';
+import { CanvasTexture, DoubleSide, Group, Mesh, Shape } from 'three';
 import { useApp } from '../state/store';
 import { WONDERS } from '../content/wonders';
 import { SceneShell } from '../three/SceneShell';
 import { circleBounds } from '../three/Player';
 import { Glow, Twinkles } from '../three/Environment';
-import { FloorDisc, Grass, PineTree, Rock, RoundTree } from '../three/props';
+import { FloorDisc } from '../three/props';
 import { Label3D } from '../three/Label3D';
-import { Model } from '../models';
-import { WikiPicture } from '../three/WikiPicture';
+import { LANDS, QuestionWorld, STANDS } from './QuestionWorld';
+import { Block, START, useGuide, wonderFocus, type Point } from './wonderGuide';
 
 /**
  * A Wonder world: the little 3D world Wondoo builds to answer a question.
- * Wondoo flies from stop to stop (the tour panel drives `wonderFocus`) and
- * the stop it is at glows.
+ * The tour panel moves from stop to stop; the stop it is at glows, the camera
+ * walks there and Wondoo floats beside it (see wonderGuide).
  */
-export const wonderFocus = { at: null as Vector3 | null, index: -1 };
-/** Where each built world stands; its stops are written relative to it. */
-const PLACE: Record<string, [number, number, number]> = { volcano: [0, 2, -2], 'solar-system': [-6, 0, -3], 'water-cycle': [0, 0, 0] };
-export function stopPoints(visit: { kind: 'built'; id: string } | { kind: 'wiki' } | null): [number, number, number][] {
-  if (visit?.kind !== 'built') return GENERIC_STOPS;
-  const w = WONDERS.find((x) => x.id === visit.id)!;
-  const o = PLACE[w.id];
-  return w.stops.map((p) => [p.at[0] + o[0], p.at[1] + o[1], p.at[2] + o[2]]);
-}
-export const GENERIC_STOPS: [number, number, number][] = [
-  [-3.2, 1.6, 0],
-  [0, 1.3, 0.4],
-  [3.2, 1.6, 0],
-];
 
-function StopMarkers({ stops }: { stops: [number, number, number][] }) {
+/** Where each built world stands; its stops are written relative to it. */
+const PLACE: Record<string, Point> = { volcano: [0, 2, -2], 'solar-system': [-6, 0, -3], 'water-cycle': [0, 0, 0] };
+/** How far back you stand to look at a stop. */
+const STAND: Record<string, number> = { volcano: 10, 'solar-system': 5, 'water-cycle': 7.5 };
+
+/** `floor`: the ring lies round the foot of a stand instead of hanging in the air. */
+function StopMarkers({ stops, floor }: { stops: Point[]; floor: boolean }) {
   const refs = useRef<(Mesh | null)[]>([]);
   useFrame((st) => {
     refs.current.forEach((m, i) => {
       if (!m) return;
       const on = wonderFocus.index === i;
-      const s = on ? 1 + Math.sin(st.clock.elapsedTime * 5) * 0.15 : 0.55;
-      m.scale.setScalar(s);
+      const beat = Math.sin(st.clock.elapsedTime * 5);
+      m.scale.setScalar(floor ? (on ? 2 + beat * 0.1 : 1.8) : on ? 1 + beat * 0.15 : 0.55);
       (m.material as { opacity: number }).opacity = on ? 0.9 : 0.35;
     });
   });
@@ -46,11 +38,11 @@ function StopMarkers({ stops }: { stops: [number, number, number][] }) {
     <>
       {stops.map((p, i) => (
         <group key={i} position={p}>
-          <mesh ref={(m) => void (refs.current[i] = m)} userData={{ noShadow: true }}>
+          <mesh ref={(m) => void (refs.current[i] = m)} position={[0, floor ? 0.06 - p[1] : 0, 0]} rotation-x={floor ? Math.PI / 2 : 0} userData={{ noShadow: true }}>
             <torusGeometry args={[0.45, 0.05, 8, 32]} />
             <meshBasicMaterial color="#ffe27a" transparent opacity={0.4} toneMapped={false} />
           </mesh>
-          <Label3D position={[0, 0.75, 0]} distanceFactor={10}>
+          <Label3D position={[0, floor ? 1.15 : 0.75, 0]} distanceFactor={10}>
             <div className="plaque" style={{ fontSize: 13, padding: '2px 8px' }}>
               {i + 1}
             </div>
@@ -136,6 +128,7 @@ function Volcano() {
         </mesh>
       ))}
       <Glow color="#ffb04a" size={3} opacity={0.8} position={[0, 4.1, 0]} />
+      <Block at={[0, 6.4, 0]} size={[2.8, 4.6, 2.2]} />
       <group ref={ash}>
         {Array.from({ length: 8 }, (_, i) => (
           <mesh key={i} userData={{ noShadow: true }}>
@@ -186,7 +179,7 @@ function Planets() {
       </mesh>
       <Glow color="#ffd36a" size={6} opacity={0.9} position={[0, 1.6, 0]} />
       {P.map((p) => (
-        <mesh key={`o${p.x}`} position={[0, 1.6, 0]} rotation-x={-Math.PI / 2} userData={{ noShadow: true }}>
+        <mesh key={`o${p.x}`} position={[0, 1.6, 0]} rotation-x={-Math.PI / 2} userData={{ noShadow: true, skip: true }}>
           <ringGeometry args={[p.x - 0.01, p.x + 0.01, 96]} />
           <meshBasicMaterial color="#ffffff" transparent opacity={0.18} side={DoubleSide} />
         </mesh>
@@ -274,6 +267,8 @@ function WaterCycle() {
           </mesh>
         ))}
       </group>
+      <Block at={[-2, 2, 0.4]} size={[3.4, 3.6, 1.4]} />
+      <Block at={[2.5, 1.8, -0.1]} size={[2.2, 3.4, 1.2]} />
       <group ref={vapour}>
         {Array.from({ length: 10 }, (_, i) => (
           <mesh key={i} userData={{ noShadow: true }}>
@@ -294,78 +289,39 @@ function WaterCycle() {
   );
 }
 
-// ---------------------------------------------------------------- any other question
-
-const ring = (n: number, r: number, from = 0) => Array.from({ length: n }, (_, i) => [Math.cos(from + (i / n) * Math.PI * 2) * r, Math.sin(from + (i / n) * Math.PI * 2) * r] as [number, number]);
-const meadow = (i: number): [number, number] => {
-  const a = i * 2.39996;
-  const r = 4.5 + ((i * 0.618) % 1) * 10;
-  return [Math.cos(a) * r, Math.sin(a) * r];
-};
-
-/** A world made from a Wikipedia article: its picture on an easel, a reading stand, and a little garden around the stops. */
-function WikiWorld({ title, label }: { title: string; label: string }) {
-  return (
-    <group>
-      <group position={[0, 0, -2.6]}>
-        <WikiPicture title={title} position={[0, 2.7, 0]} width={3.4} height={2.6} />
-        {[-1.2, 1.2].map((x) => (
-          <mesh key={x} position={[x, 0.75, -0.15]} rotation={[0, 0, x > 0 ? -0.12 : 0.12]}>
-            <boxGeometry args={[0.12, 1.6, 0.12]} />
-            <meshStandardMaterial color="#8a5a32" roughness={0.8} />
-          </mesh>
-        ))}
-        <Label3D position={[0, 4.75, 0]} distanceFactor={10}>
-          <div className="plaque" style={{ fontSize: 18 }}>
-            {label}
-          </div>
-        </Label3D>
-      </group>
-      <mesh position={[0, 0.45, -0.6]}>
-        <cylinderGeometry args={[0.08, 0.14, 0.9, 10]} />
-        <meshStandardMaterial color="#8a5a32" roughness={0.8} />
-      </mesh>
-      <Model id="open-book" fit={1.4} position={[0, 0.9, -0.6]} rotation={[0.5, 0, 0]} />
-      {ring(9, 12.5, 0.3).map(([x, z], i) =>
-        i % 3 ? <RoundTree key={i} position={[x, 0, z]} scale={0.9 + (i % 2) * 0.3} color={i % 2 ? '#5cc85e' : '#7fd36a'} /> : <PineTree key={i} position={[x, 0, z]} scale={1.1} />,
-      )}
-      {ring(7, 8.5, 1).map(([x, z], i) => (
-        <Rock key={i} position={[x, 0.15, z]} scale={0.5 + (i % 3) * 0.25} color="#a9b4bc" />
-      ))}
-      <Grass count={260} area={meadow} color="#7ccf5a" />
-      <Twinkles count={40} scale={[14, 5, 14]} position={[0, 2.5, 0]} size={3} speed={0.3} color="#fff6c8" />
-    </group>
-  );
-}
-
 export function WonderWorld() {
   const visit = useApp((s) => s.wonder);
-  const chase = useRef<Vector3 | null>(null);
-  // Wondoo goes wherever the tour is
-  useFrame(() => {
-    chase.current = wonderFocus.at;
-  });
   const built = visit?.kind === 'built' ? WONDERS.find((w) => w.id === visit.id) : undefined;
-  const stops = stopPoints(visit);
-  const space = built?.id === 'solar-system';
+  const asked = visit?.kind === 'wiki' ? visit : undefined;
+  const stops = useMemo<Point[]>(() => {
+    if (!built) return STANDS.slice(0, asked?.stops.length ?? 0);
+    const o = PLACE[built.id];
+    return built.stops.map((p) => [p.at[0] + o[0], p.at[1] + o[1], p.at[2] + o[2]]);
+  }, [built, asked]);
+  const solid = useRef<Group>(null);
+  const chase = useGuide(solid, stops, built ? STAND[built.id] : 5);
+  const space = built?.id === 'solar-system' || asked?.place === 'space';
+  const land = LANDS[space ? 'space' : (asked?.place ?? 'meadow')];
   return (
     <SceneShell
       hotspots={[]}
-      start={{ x: 0, z: 9, yaw: 0 }}
+      start={START}
       bounds={circleBounds(15)}
       exit={{ position: [0, 0, 15], rotationY: Math.PI }}
-      sky={space ? { top: '#050818', horizon: '#1a2350', bottom: '#0b1030' } : { top: '#4aa8f0', horizon: '#e8f6ff', bottom: '#d8ecd0' }}
-      fog={space ? ['#0b1030', 30, 90] : ['#e8f6ff', 30, 90]}
-      clouds={!space}
+      sky={land.sky}
+      fog={[space ? '#0b1030' : land.sky.horizon, 30, 90]}
+      clouds={!space && asked?.place !== 'sea'}
       mascotChase={chase}
     >
-      <FloorDisc radius={16} color={space ? '#1b2448' : '#d3eabf'} rim={space ? '#4a5aa0' : '#a9d68f'} />
+      {asked ? <FloorDisc radius={16} color={land.floor} rim={land.rim} earth /> : <FloorDisc radius={16} color={space ? '#1b2448' : '#d3eabf'} rim={space ? '#4a5aa0' : '#a9d68f'} />}
       {space && <Twinkles count={160} scale={[60, 30, 60]} position={[0, 12, 0]} size={4} speed={0.1} color="#ffffff" />}
-      {built?.id === 'volcano' && <Volcano />}
-      {built?.id === 'solar-system' && <Planets />}
-      {built?.id === 'water-cycle' && <WaterCycle />}
-      {visit?.kind === 'wiki' && <WikiWorld title={visit.title} label={visit.question ?? visit.title} />}
-      <StopMarkers stops={stops} />
+      <group ref={solid}>
+        {built?.id === 'volcano' && <Volcano />}
+        {built?.id === 'solar-system' && <Planets />}
+        {built?.id === 'water-cycle' && <WaterCycle />}
+        {asked && <QuestionWorld title={asked.title} url={asked.url} place={asked.place} stops={asked.stops} />}
+      </group>
+      <StopMarkers stops={stops} floor={Boolean(asked)} />
     </SceneShell>
   );
 }

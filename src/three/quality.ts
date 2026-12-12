@@ -37,8 +37,8 @@ function coldStart(mode: Mode): { tier: Tier; dpr: number } {
   const n = navigator as Navigator & { deviceMemory?: number };
   const cores = n.hardwareConcurrency ?? 8;
   const mem = n.deviceMemory ?? 8;
-  // A touch screen alone doesn't mean a slow machine; a small touch screen does.
-  const smallTouch = !!matchMedia?.('(pointer: coarse)').matches && innerWidth < 900;
+  // A touch screen alone doesn't mean a slow machine; a phone-sized one does (tablets count as big either way up).
+  const smallTouch = !!matchMedia?.('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600;
   const weak = mode === 'smooth' || cores <= 4 || mem <= 4 || smallTouch;
   return weak ? { tier: 'low', dpr: capDpr(1) } : { tier: 'high', dpr: capDpr(1.25) };
 }

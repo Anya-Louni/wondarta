@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useGameOn } from './activities/puzzles/Board3D';
 import { PerformanceMonitor, useProgress } from '@react-three/drei';
@@ -7,10 +7,11 @@ import { useApp } from './state/store';
 import { player } from './three/playerState';
 import { ANTIALIAS, useQuality } from './three/quality';
 import { Hub } from './scenes/Hub';
-import { LivingWorld } from './scenes/LivingWorld';
-import { Aquarium } from './scenes/Aquarium';
-import { MiniScene } from './scenes/MiniScene';
-import { MascotRoom } from './scenes/MascotRoom';
+// Worlds load when a child walks into one, so the first screen only downloads the hall.
+const LivingWorld = lazy(() => import('./scenes/LivingWorld').then((m) => ({ default: m.LivingWorld })));
+const Aquarium = lazy(() => import('./scenes/Aquarium').then((m) => ({ default: m.Aquarium })));
+const MiniScene = lazy(() => import('./scenes/MiniScene').then((m) => ({ default: m.MiniScene })));
+const MascotRoom = lazy(() => import('./scenes/MascotRoom').then((m) => ({ default: m.MascotRoom })));
 import { Hud } from './ui/Hud';
 import { Welcome } from './ui/Welcome';
 import { FishToast, JournalPanel } from './ui/Journal';
@@ -39,6 +40,24 @@ class GlBoundary extends Component<{ children: ReactNode; fallback: ReactNode },
  * seconds after a scene mounts, so loading hitches don't get mistaken for a
  * slow machine, and a sustained shortfall drops the whole tier.
  */
+/**
+ * A tall phone screen squeezes a fixed 62° view into a slit. On portrait
+ * screens the view widens until about 58° fits across (never past 88° tall),
+ * so Wondoo and the doorways stay in the picture. Landscape is untouched.
+ */
+function FitView() {
+  const camera = useThree((s) => s.camera);
+  const { width, height } = useThree((s) => s.size);
+  useEffect(() => {
+    if (!('fov' in camera) || !height) return;
+    const aspect = width / height;
+    const across = (2 * Math.atan(Math.tan((29 * Math.PI) / 180) / aspect) * 180) / Math.PI;
+    camera.fov = Math.min(88, Math.max(62, across));
+    camera.updateProjectionMatrix();
+  }, [camera, width, height]);
+  return null;
+}
+
 function AutoQuality() {
   const setDpr = useQuality((s) => s.setDpr);
   const demote = useQuality((s) => s.demote);
@@ -73,23 +92,50 @@ function DevHandle() {
   return null;
 }
 
+/**
+ * A first visit has to compile every material, which froze the page for
+ * seconds. Here the driver does it in parallel in the background, and the
+ * world starts moving once it is ready. A slow or odd driver is never waited
+ * on for long.
+ */
+function Warmup({ onReady }: { onReady: (ready: boolean) => void }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    let live = true;
+    const done = () => {
+      if (live) onReady(true);
+      live = false;
+    };
+    const timer = window.setTimeout(done, 9000);
+    // asking for error logs forces the driver to finish each shader in turn
+    gl.debug.checkShaderErrors = import.meta.env.DEV;
+    gl.compileAsync(scene, camera).then(done, done);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+      onReady(false);
+    };
+  }, [gl, scene, camera, onReady]);
+  return null;
+}
+
 /** While a world's models stream in, a small card says so instead of an empty sky. */
-function Loading() {
+function Loading({ warming }: { warming: boolean }) {
   const { t } = useTranslation();
   const { active, progress } = useProgress();
   const [show, setShow] = useState(false);
   // only for real waits: a quick load never flashes the card
   useEffect(() => {
-    if (!active) return setShow(false);
+    if (!active && !warming) return setShow(false);
     const id = window.setTimeout(() => setShow(true), 400);
     return () => window.clearTimeout(id);
-  }, [active]);
+  }, [active, warming]);
   if (!show) return null;
   return (
     <div className="slab loading-card" role="status">
       <WondooAvatar />
       <span>{t('app.loading')}</span>
-      <progress value={progress} max={100} />
+      <progress value={active ? progress : undefined} max={100} />
     </div>
   );
 }
@@ -124,6 +170,7 @@ export default function App() {
   const wonder = useApp((s) => s.wonder);
   const recordVisit = useApp((s) => s.recordVisit);
   const dpr = useQuality((s) => s.dpr);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     recordVisit();
@@ -137,7 +184,7 @@ export default function App() {
     <>
       <GlBoundary fallback={<div className="toast">{t('app.glError')}</div>}>
         <Canvas
-          frameloop={gameOn ? 'never' : 'always'}
+          frameloop={gameOn || !ready ? 'never' : 'always'}
           shadows="percentage"
           dpr={dpr}
           gl={{ antialias: ANTIALIAS, powerPreference: 'high-performance', toneMappingExposure: 1.05 }}
@@ -145,13 +192,15 @@ export default function App() {
           style={{ position: 'fixed', inset: 0, touchAction: 'none' }}
         >
           <AutoQuality />
+          <FitView />
           {import.meta.env.DEV && <DevHandle />}
           <Suspense fallback={null}>
             <SceneSwitch key={scene} />
+            <Warmup key={`warm-${scene}`} onReady={setReady} />
           </Suspense>
         </Canvas>
       </GlBoundary>
-      <Loading />
+      <Loading warming={!ready} />
 
       <Hud />
       {openHotspot && <InfoCard key={openHotspot} hotspotId={openHotspot} />}

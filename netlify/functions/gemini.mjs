@@ -10,7 +10,7 @@ export default (req, context) =>
     headers: (key) => ({ 'x-goog-api-key': key }),
     clamp: (body) => {
       body.generationConfig = body.generationConfig || {};
-      body.generationConfig.maxOutputTokens = Math.min(Number(body.generationConfig.maxOutputTokens) || 300, 400);
+      body.generationConfig.maxOutputTokens = Math.min(Number(body.generationConfig.maxOutputTokens) || 300, 700);
     },
   });
 

@@ -4,6 +4,7 @@ import { ArrowRight, Search, X, Sparkles } from 'lucide-react';
 import { askAnything, type GroundedResult } from '../llm/grounded';
 import { llmAwake, useApp, type WonderVisit } from '../state/store';
 import { matchWonder } from '../content/wonders';
+import { plainWorld } from '../content/worldModels';
 import { retrieve, topicOf } from '../wiki/wikipedia';
 import { looksUnsafe } from '../llm/guards';
 import { sfx } from '../audio/sfx';
@@ -81,7 +82,7 @@ export function AskPanel() {
       : built
         ? { kind: 'built', id: built.id }
         : shown
-          ? { kind: 'wiki', title: shown.title, url: shown.url, parts: sentences(kid ?? page?.text ?? '').slice(0, 3), videoTitle: shown.en ? shown.title : undefined, question: query }
+          ? { kind: 'wiki', title: shown.title, url: shown.url, ...(ok?.world ?? plainWorld(shown.title, sentences(page?.text ?? kid ?? '').slice(0, 3))), videoTitle: shown.en ? shown.title : undefined, question: query }
           : null;
     setOffer(next);
     if (kid) {
@@ -165,7 +166,7 @@ export function AskPanel() {
           <div className="answer-box wonder-offer">
             {!res && offer.kind === 'wiki' && (
               <>
-                <p style={{ margin: '0 0 6px' }}>{offer.parts[0]}</p>
+                <p style={{ margin: '0 0 6px' }}>{offer.stops[0]?.text}</p>
                 <span className="muted" style={{ fontSize: 12 }}>
                   {t('wonder.fromWiki')} {offer.title}
                 </span>

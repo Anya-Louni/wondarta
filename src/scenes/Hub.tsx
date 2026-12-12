@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Label3D } from '../three/Label3D';
 import { CATEGORY_IDS, type CategoryId } from '../types/content';
@@ -7,15 +7,17 @@ import { useApp } from '../state/store';
 import { starTally } from '../content/loader';
 import { sfx } from '../audio/sfx';
 import { useLines } from '../i18n';
-import { DoubleSide } from 'three';
 import { Player, circleBounds, type Bounds } from '../three/Player';
 import { Portal } from '../three/Portal';
 import { Mascot } from '../three/Mascot';
-import { Bubbles, Glow, GradientSky, SoftLights } from '../three/Environment';
+import { Bubbles, Glow, SoftLights } from '../three/Environment';
+import { BakedSky } from '../three/BakedSky';
+import { hallStonework, stoneMaterial } from '../three/stone';
+import { useQuality } from '../three/quality';
 import { placePlayer, walkTo, yawToward } from '../three/playerState';
 import { groundTexture, hallFloorTexture } from '../three/textures';
-import { Butterflies, DenGate, FountainLife, GardenRing, Planters } from './hubDecor';
-import { Atmosphere, Clouds, GroundShadows } from '../three/World';
+import { Butterflies, DenGate, DoorSheen, FountainLife, GardenRing, Lawn, Planters } from './hubDecor';
+import { Atmosphere, GroundShadows } from '../three/World';
 import { BakedShadows, FloorGlow, LeapingFish, rippleAt } from './hallLife';
 
 /** The tiling grain that keeps the polished floor from looking like plastic. */
@@ -65,6 +67,9 @@ export function Hub() {
   const goTo = useApp((s) => s.goTo);
   const stars = useApp((s) => s.stars);
   const layout = useMemo(portalLayout, []);
+  const doors = useMemo(() => CATEGORY_IDS.map((id) => ({ ...layout[id], color: CATEGORY_STYLE[id].color })), [layout]);
+  const grain = useMemo(floorGrain, []);
+  const [floorSize] = useState(() => (useQuality.getState().tier === 'low' ? 1024 : 2048));
   const tourDone = useApp((s) => s.tourDone);
   const line = useLines();
   useEffect(() => {
@@ -98,14 +103,18 @@ export function Hub() {
 
   return (
     <>
-      <GradientSky top="#2f9ff0" horizon="#e6f8ff" bottom="#cfeebd" />
-      <SoftLights shadows />
+      <BakedSky />
+      <Lawn />
+      {/* light bounces up off pale stone in here, not off grass */}
+      <SoftLights shadows sky="#e3f1ff" ground="#f3ebe0" keyLight="#fff0d2" intensity={1.05} />
       <BakedShadows />
-      <Atmosphere />
+      <Atmosphere>
+        <BakedSky linear />
+      </Atmosphere>
       <GroundShadows size={44} far={4} opacity={0.5} />
       <FloorGlow />
-      <Clouds />
-      <fog attach="fog" args={['#dff4ff', 30, 90]} />
+      <DoorSheen doors={doors} />
+      <fog attach="fog" args={['#d3e8e4', 34, 120]} />
       <Player bounds={hallBounds} />
 
       {/* glossy atrium floor (also the tap-to-walk surface) */}
@@ -122,7 +131,7 @@ export function Hub() {
         <circleGeometry args={[21, 72]} />
         {/* the medallion is the colour; the tiling grain only varies the gloss,
             so polished stone still looks like stone with your nose to it */}
-        <meshStandardMaterial map={hallFloorTexture(SPOKES, Math.PI)} roughnessMap={floorGrain()} roughness={0.8} envMapIntensity={0.7} />
+        <meshStandardMaterial map={hallFloorTexture(SPOKES, Math.PI, floorSize)} roughnessMap={grain} roughness={0.42} envMapIntensity={0.55} />
       </mesh>
 
       {/* bubbles drifting through the hall (one instanced draw call) */}
@@ -133,60 +142,27 @@ export function Hub() {
       <Butterflies />
       <Planters />
 
-      {/* colonnade */}
-      {Array.from({ length: 24 }, (_, i) => {
-        const a = (i / 24) * Math.PI * 2;
-        return (
-          <mesh key={i} position={[Math.sin(a) * 20.5, 3, Math.cos(a) * 20.5]}>
-            <cylinderGeometry args={[0.3, 0.35, 6, 12]} />
-            <meshStandardMaterial color="#ffffff" roughness={0.2} envMapIntensity={1.5} />
-          </mesh>
-        );
-      })}
-      <mesh position={[0, 6.1, 0]} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[20.5, 0.35, 8, 72]} />
-        <meshStandardMaterial color="#e9f7ff" roughness={0.2} envMapIntensity={1.5} />
-      </mesh>
-      {/* glass dome with ribs: the atrium reads as one grand room under the sky */}
-      <mesh position={[0, 6.1, 0]} scale={[20.5, 8, 20.5]}>
+      {/* columns, cornice, garden wall, glasshouse bars and fountain: one mesh */}
+      <mesh geometry={hallStonework()} material={stoneMaterial()} />
+      <mesh position={[0, 6.3, 0]} scale={[20.4, 7.95, 20.4]} userData={{ noShadow: true }}>
         <sphereGeometry args={[1, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color="#dff4ff" transparent opacity={0.12} roughness={0.05} depthWrite={false} side={2} envMapIntensity={1.5} />
+        <meshStandardMaterial color="#eaf8ff" transparent opacity={0.07} roughness={0.05} depthWrite={false} side={2} envMapIntensity={1.5} />
       </mesh>
-      {Array.from({ length: 12 }, (_, i) => (
-        <mesh key={i} position={[0, 6.1, 0]} rotation-y={(i / 12) * Math.PI} scale={[20.5, 8, 20.5]}>
-          <torusGeometry args={[1, 0.006, 6, 64, Math.PI]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.2} envMapIntensity={1.5} />
-        </mesh>
-      ))}
-      <mesh position={[0, 14.1, 0]}>
-        <sphereGeometry args={[0.9, 24, 16]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.1} emissive="#dff4ff" emissiveIntensity={0.4} envMapIntensity={1.5} />
+      <mesh position={[0, 14.3, 0]}>
+        <sphereGeometry args={[0.6, 24, 16]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.1} envMapIntensity={1.5} />
       </mesh>
 
-      {/* central bubble fountain */}
+      {/* central fountain */}
       <group>
-        {/* a real basin: wall, floor and rim, so the water has depth and the
-            fish have somewhere to be */}
-        <mesh position={[0, 0.35, 0]}>
-          <cylinderGeometry args={[2.4, 2.7, 0.7, 40, 1, true]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.15} side={DoubleSide} envMapIntensity={1.4} />
-        </mesh>
         <mesh position={[0, 0.06, 0]} rotation-x={-Math.PI / 2}>
-          <circleGeometry args={[2.42, 40]} />
-          <meshStandardMaterial color="#cdeeff" roughness={0.5} />
-        </mesh>
-        <mesh position={[0, 0.7, 0]} rotation-x={-Math.PI / 2}>
-          <ringGeometry args={[2.38, 2.72, 40]} />
-          <meshStandardMaterial color="#f4fcff" roughness={0.2} envMapIntensity={1.5} />
-        </mesh>
-        <mesh position={[0, 2, 0]}>
-          <cylinderGeometry args={[0.12, 0.25, 2.6, 12]} />
-          <meshStandardMaterial color="#bfeaff" transparent opacity={0.6} roughness={0} envMapIntensity={1.5} />
+          <circleGeometry args={[2.36, 40]} />
+          <meshStandardMaterial color="#9fdcf2" roughness={0.5} />
         </mesh>
         <FountainLife />
         <LeapingFish />
-        <Glow color="#bff0ff" size={6} opacity={0.5} position={[0, 3.6, 0]} />
-        <Label3D position={[0, 4.9, 0]} distanceFactor={14} zIndex={5}>
+        <Glow color="#bff0ff" size={6} opacity={0.5} position={[0, 2.6, 0]} />
+        <Label3D position={[0, 4.1, 0]} distanceFactor={14} zIndex={5}>
           <div className="plaque" style={{ fontSize: 24, color: '#0b6399', padding: '8px 18px' }}>
             {t('app.name')}
           </div>

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, InstancedMesh, Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { Water } from './World';
 import { useQuality } from './quality';
+import { groundTexture, roomFloorTexture } from './textures';
 
 /**
  * Procedural low-poly props (flat-shaded primitives). They keep the web build
@@ -293,12 +294,20 @@ export function Reeds({ position }: { position: V3 }) {
 }
 
 /** Round glossy floor disc. */
-export function FloorDisc({ radius, color, rim, children }: { radius: number; color: string; rim?: string; children?: React.ReactNode }) {
+export function FloorDisc({ radius, color, rim, earth, children }: { radius: number; color: string; rim?: string; earth?: boolean; children?: React.ReactNode }) {
+  // grass and sand get the ground grain; every other room gets laid stone
+  const map = useMemo(() => {
+    if (!earth) return roomFloorTexture();
+    const t = groundTexture().clone();
+    t.needsUpdate = true;
+    t.repeat.set(4, 4);
+    return t;
+  }, [earth]);
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2}>
         <circleGeometry args={[radius, 64]} />
-        <meshStandardMaterial color={color} roughness={0.35} envMapIntensity={1.5} />
+        <meshStandardMaterial map={map} color={color} roughness={earth ? 0.95 : 0.38} envMapIntensity={earth ? 0.6 : 1.2} />
       </mesh>
       {rim && (
         <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]}>

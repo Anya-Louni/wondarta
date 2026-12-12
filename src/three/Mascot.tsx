@@ -1,27 +1,24 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
-import { CatmullRomCurve3, DoubleSide, Group, MeshBasicMaterial, TubeGeometry, Vector3, type Camera, type Object3D } from 'three';
+import { Group, MathUtils, MeshBasicMaterial, Vector3, type Camera, type Object3D } from 'three';
 import { useApp } from '../state/store';
 import { mascotBus, player, type MascotReaction } from './playerState';
 import { Glow } from './Environment';
+import { armsGeo, ballGeo, clothMat, earGeo, foldedEarGeo, handGeo, headGeo, inkMat, lidGeo, lidMat, shineMat, skinMat, sleeveGeo, suitGeo, TILT } from './wondoo';
 
-// One tentacle: it hangs down from the body, then the tip curls outward and up,
-// like a cartoon octopus. Local +x points away from the body.
-const ARM = new TubeGeometry(
-  new CatmullRomCurve3([new Vector3(0, 0.06, 0), new Vector3(0.015, -0.1, 0), new Vector3(0.05, -0.22, 0), new Vector3(0.12, -0.27, 0), new Vector3(0.17, -0.22, 0), new Vector3(0.16, -0.16, 0)]),
-  32,
-  0.052,
-  10,
-  false,
-);
+/** Somewhere for Wondoo to fly, and how big he should be there (1 is his usual size). */
+export interface MascotSpot {
+  current: Vector3 | null;
+  size?: number;
+}
 
 interface Props {
   mode: 'follow' | 'stay';
   /** 'stay' position, or where to go while sleeping in the den */
   home?: [number, number, number];
   /** Extra target that overrides home (e.g. chasing the ball in Play mode). */
-  chase?: { current: Vector3 | null };
+  chase?: MascotSpot;
   sleeping?: boolean;
   onPoke?: () => void;
   showSpeech?: boolean;
@@ -39,7 +36,7 @@ function onScreen(el: Object3D, camera: Camera, size: { width: number; height: n
 }
 
 /**
- * Wondoo: a glossy blue octopus in a white rabbit costume, built from primitives.
+ * Wondoo: a glossy blue octopus zipped into a plush rabbit onesie.
  * Follows the player through every scene, delivers quiz lines in a speech
  * bubble, and sleeps when put to bed or when the free LLM tier is exhausted.
  */
@@ -47,18 +44,27 @@ export function Mascot({ mode, home = [0, 1.2, 0], chase, sleeping: sleepProp, o
   const root = useRef<Group>(null);
   const body = useRef<Group>(null);
   const eyes = useRef<Group>(null);
-  // the face is drawn like an emoticon, no mouth and no eyebrows: dots, ^^, O O, > <, - -
+  // all feeling is in the eyes, ears and arms: no mouth, no eyebrows
   const open = useRef<Group[]>([]);
+  const lids = useRef<Group[]>([]);
   const arcs = useRef<Group[]>([]);
-  const rings = useRef<Group[]>([]);
   const squints = useRef<Group[]>([]);
-  const lines = useRef<Group[]>([]);
   const cheeks = useRef<MeshBasicMaterial[]>([]);
+  const armL = useRef<Group>(null);
+  const armR = useRef<Group>(null);
   const look = useRef({ x: 0, y: 0, tx: 0, ty: 0, next: 1 });
   const arms = useRef<Group>(null);
   const earL = useRef<Group>(null);
   const earR = useRef<Group>(null);
   const speech = useApp((s) => s.mascotSpeech);
+  // each line fades once there has been time to read it (4 to 12 s by length)
+  const [readKey, setReadKey] = useState(0);
+  useEffect(() => {
+    if (!speech) return;
+    const words = speech.text.split(/\s+/).length;
+    const id = window.setTimeout(() => setReadKey(speech.key), Math.min(12000, Math.max(4000, 2500 + words * 400)));
+    return () => window.clearTimeout(id);
+  }, [speech]);
   const bedtime = useApp((s) => s.bedtime);
   // the open panel already shows Wondoo's line; avoid a duplicate floating bubble
   const panelOpen = useApp((s) => Boolean(s.openHotspot) || s.askOpen);
@@ -84,6 +90,7 @@ export function Mascot({ mode, home = [0, 1.2, 0], chase, sleeping: sleepProp, o
     if (sleeping) goal.current.y = home[1] - 0.35;
 
     g.position.lerp(goal.current, 1 - Math.pow(0.02, dt));
+    g.scale.setScalar(MathUtils.damp(g.scale.x, (mode === 'follow' ? 0.62 : 1) * (chase?.size ?? 1), 4, dt));
     const hover = sleeping ? Math.sin(t * 0.8) * 0.03 : Math.sin(t * 2) * 0.08;
     body.current.position.y = hover;
 
@@ -119,11 +126,7 @@ export function Mascot({ mode, home = [0, 1.2, 0], chase, sleeping: sleepProp, o
     }
     body.current.scale.set(sx, sy, sx);
 
-    // arms sway, ears flop a little with every bob
     if (arms.current) arms.current.rotation.y = Math.sin(t * 1.4) * 0.18;
-    const flop = sleeping ? 0.9 : Math.sin(t * 2 + 1) * 0.07;
-    if (earL.current) earL.current.rotation.x = -flop * (sleeping ? 1 : 1);
-    if (earR.current) earR.current.rotation.x = -flop * (sleeping ? 0.8 : -1);
 
     // blink or sleep
     blink.current -= dt;
@@ -157,21 +160,50 @@ export function Mascot({ mode, home = [0, 1.2, 0], chase, sleeping: sleepProp, o
     }
     lk.x += (lk.tx - lk.x) * Math.min(1, dt * 8);
     lk.y += (lk.ty - lk.y) * Math.min(1, dt * 8);
-    eyes.current.position.set(lk.x, lk.y, 0.385);
-    // ^^ happy, O O surprised, > < sad or squished, - - asleep (and for a blink), dots otherwise
-    const shut = face === 'sleep' || blink.current < 0;
-    const kind = face === 'happy' ? 'arc' : face === 'surprised' ? 'ring' : face === 'sad' ? 'squint' : shut ? 'line' : 'dot';
-    const talkY = face === 'talk' ? 1.05 + Math.sin(t * 9) * 0.05 : 1;
+    eyes.current.position.set(lk.x, lk.y - 0.015, 0);
+    const ease = Math.min(1, dt * 9);
+
+    // eyes: big and shiny; ^^ when happy, > < when squished, closed curves asleep or mid-blink
+    const squished = face === 'surprised' && r === 'squish';
+    const shut = face === 'sleep' || (blink.current < 0 && face !== 'happy');
+    const kind = squished ? 'squint' : face === 'happy' || shut ? 'arc' : 'open';
+    const wide = face === 'surprised' ? 1.28 : face === 'talk' ? 1.04 + Math.sin(t * 9) * 0.04 : face === 'sad' ? 0.94 : 1;
     open.current.forEach((o) => {
-      o.visible = kind === 'dot';
-      o.scale.set(1, talkY, 1);
+      o.visible = kind === 'open';
+      o.scale.setScalar(o.scale.x + (wide - o.scale.x) * ease);
     });
-    arcs.current.forEach((a) => (a.visible = kind === 'arc'));
-    rings.current.forEach((a) => (a.visible = kind === 'ring'));
+    arcs.current.forEach((a) => {
+      a.visible = kind === 'arc';
+      a.rotation.z = face === 'happy' ? 0 : Math.PI;
+    });
     squints.current.forEach((a) => (a.visible = kind === 'squint'));
-    lines.current.forEach((a) => (a.visible = kind === 'line'));
-    const blush = face === 'happy' ? 1 : face === 'surprised' ? 0.9 : 0.75;
+    // lids: outer corners drop when sad, one half closes when thinking
+    lids.current.forEach((l, i) => {
+      const s = i ? 1 : -1;
+      const low = face === 'sad' ? 0.3 : face === 'think' && i === 0 ? 0.35 : 0.98;
+      l.visible = kind === 'open' && (face === 'sad' || face === 'think');
+      l.position.y += (low * 0.08 - l.position.y) * ease;
+      l.rotation.z += ((face === 'sad' ? -s * 0.42 : face === 'think' ? 0.12 : 0) - l.rotation.z) * ease;
+    });
+    const blush = face === 'happy' ? 1 : face === 'surprised' ? 0.9 : 0.7;
     cheeks.current.forEach((m) => (m.opacity += (blush - m.opacity) * Math.min(1, dt * 6)));
+
+    // ears: up when startled, wiggling when happy, drooping when sad or asleep
+    const bob = Math.sin(t * 2 + 1) * 0.06;
+    const spread = face === 'sad' ? 1.15 : face === 'sleep' ? 0.95 : face === 'surprised' ? 0.02 : face === 'happy' ? 0.24 + Math.sin(t * 13) * 0.13 : 0.24 + bob * 0.5;
+    if (earL.current && earR.current) {
+      earL.current.rotation.z += (spread - earL.current.rotation.z) * ease;
+      earR.current.rotation.z += (-spread - (face === 'think' ? 0.5 : 0) - earR.current.rotation.z) * ease;
+      earL.current.rotation.x = earR.current.rotation.x = face === 'sleep' ? -0.35 : -0.1 + bob;
+    }
+    // sleeves: one waves, both go up for joy, one comes to his chin to think
+    const lift = face === 'happy' && r !== 'wave' ? 1.25 + Math.sin(t * 12) * 0.2 : face === 'surprised' ? 0.75 : face === 'sad' || face === 'sleep' ? -0.5 : bob;
+    const right = r === 'wave' ? 1.35 + Math.sin(t * 11) * 0.35 : face === 'think' ? 0.75 : face === 'talk' ? 0.35 + Math.sin(t * 5) * 0.25 : lift;
+    if (armL.current && armR.current) {
+      armL.current.rotation.z += (-lift - armL.current.rotation.z) * ease;
+      armR.current.rotation.z += (right - armR.current.rotation.z) * ease;
+      armR.current.rotation.y += ((face === 'think' ? -1.2 : 0) - armR.current.rotation.y) * ease;
+    }
   });
 
   return (
@@ -184,116 +216,63 @@ export function Mascot({ mode, home = [0, 1.2, 0], chase, sleeping: sleepProp, o
           onPoke();
         }}
       >
-        {/* the octopus: a glossy blue head... */}
-        <mesh>
-          <sphereGeometry args={[0.42, 32, 24]} />
-          <meshPhysicalMaterial color="#6fcaf6" roughness={0.04} clearcoat={1} clearcoatRoughness={0.05} sheen={1} sheenColor="#dff6ff" />
-        </mesh>
-        {/* ...and eight short curling arms peeking out under the costume */}
-        <group ref={arms}>
-          {Array.from({ length: 8 }, (_, i) => {
-            const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-            const x = Math.sin(a);
-            const z = Math.cos(a);
-            return (
-              <group key={i} position={[x * 0.2, -0.26, z * 0.2]} rotation-y={a - Math.PI / 2}>
-                <mesh geometry={ARM}>
-                  <meshPhysicalMaterial color="#6fcaf6" roughness={0.05} clearcoat={1} />
-                </mesh>
-                <mesh position={[0.16, -0.16, 0]}>
-                  <sphereGeometry args={[0.052, 12, 10]} />
-                  <meshPhysicalMaterial color="#8ad6f9" roughness={0.05} clearcoat={1} />
-                </mesh>
-              </group>
-            );
-          })}
-        </group>
-        {/* glossy highlight */}
-        <mesh position={[-0.15, 0.12, 0.36]} scale={[1, 0.7, 0.4]}>
-          <sphereGeometry args={[0.075, 12, 8]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.9} />
-        </mesh>
-        {/* the rabbit costume: a soft white hood open at the face... */}
-        <mesh rotation-x={-0.12}>
-          <sphereGeometry args={[0.455, 32, 20, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, 2.05]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.9} side={DoubleSide} />
-        </mesh>
-        <mesh rotation-x={-0.12}>
-          <sphereGeometry args={[0.456, 32, 10, 0, Math.PI * 2, 0, 0.82]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.9} side={DoubleSide} />
-        </mesh>
-        {/* ...two long ears, pink inside... */}
-        {[-1, 1].map((sgn) => (
-          <group key={sgn} ref={sgn < 0 ? earL : earR} position={[sgn * 0.17, 0.4, -0.04]} rotation-z={-sgn * 0.2}>
-            <mesh position={[0, 0.27, 0]} scale={[1, 1, 0.55]}>
-              <capsuleGeometry args={[0.085, 0.38, 6, 14]} />
-              <meshStandardMaterial color="#ffffff" roughness={0.9} />
-            </mesh>
-            <mesh position={[0, 0.27, 0.035]} scale={[0.55, 0.85, 0.3]}>
-              <capsuleGeometry args={[0.085, 0.38, 6, 12]} />
-              <meshStandardMaterial color="#ffc2d6" roughness={0.9} />
-            </mesh>
+        {/* a size down and a little higher than his head's middle, so he fits where he always has */}
+        <group scale={0.84} position={[0, 0.2, 0]}>
+          <mesh geometry={suitGeo} material={clothMat} />
+          <group ref={arms}>
+            <mesh geometry={armsGeo} material={skinMat} />
           </group>
-        ))}
-        {/* ...and a cotton tail */}
-        <mesh position={[0, -0.14, -0.44]}>
-          <sphereGeometry args={[0.11, 14, 10]} />
-          <meshStandardMaterial color="#ffffff" roughness={1} />
-        </mesh>
-        {/* eyes */}
-        <group ref={eyes} position={[0, 0.0, 0.385]}>
-          {[-0.13, 0.13].map((x, i) => (
-            <group key={x} position={[x, 0, 0]}>
-              <group ref={(g) => void (g && (open.current[i] = g))}>
-                <mesh scale={[0.8, 1.2, 0.5]}>
-                  <sphereGeometry args={[0.065, 12, 10]} />
-                  <meshBasicMaterial color="#10283c" />
-                </mesh>
-                <mesh position={[0.02, 0.03, 0.03]}>
-                  <sphereGeometry args={[0.018, 8, 6]} />
-                  <meshBasicMaterial color="#ffffff" />
-                </mesh>
-              </group>
-              {/* happy eyes: little upside-down U arcs, like ^^ */}
-              <group ref={(g) => void (g && (arcs.current[i] = g))} visible={false} position={[0, -0.01, 0.01]}>
-                <mesh rotation-z={0}>
-                  <torusGeometry args={[0.045, 0.014, 6, 16, Math.PI]} />
-                  <meshBasicMaterial color="#10283c" />
-                </mesh>
-              </group>
-              {/* surprised: round O O */}
-              <group ref={(g) => void (g && (rings.current[i] = g))} visible={false} position={[0, 0, 0.01]}>
-                <mesh>
-                  <torusGeometry args={[0.05, 0.015, 8, 24]} />
-                  <meshBasicMaterial color="#10283c" />
-                </mesh>
-              </group>
-              {/* sad or squished: > < */}
-              <group ref={(g) => void (g && (squints.current[i] = g))} visible={false} position={[0, 0, 0.01]} scale={[i === 0 ? -1 : 1, 1, 1]}>
-                {[1, -1].map((up) => (
-                  <mesh key={up} position={[0, up * 0.02, 0]} rotation-z={up * -1.0}>
-                    <capsuleGeometry args={[0.013, 0.05, 4, 8]} />
-                    <meshBasicMaterial color="#10283c" />
-                  </mesh>
-                ))}
-              </group>
-              {/* asleep or blinking: - - */}
-              <group ref={(g) => void (g && (lines.current[i] = g))} visible={false} position={[0, -0.005, 0.01]}>
-                <mesh rotation-z={Math.PI / 2}>
-                  <capsuleGeometry args={[0.013, 0.06, 4, 8]} />
-                  <meshBasicMaterial color="#10283c" />
-                </mesh>
+          {[-1, 1].map((s) => (
+            <group key={s} ref={s < 0 ? armL : armR} position={[s * 0.27, -0.5, 0.03]}>
+              <group scale={[s, 1, 1]}>
+                <mesh geometry={sleeveGeo} material={clothMat} />
+                <mesh geometry={handGeo} material={skinMat} />
               </group>
             </group>
           ))}
+          <group ref={earL} position={[-0.2, 0.42, -0.04]}>
+            <mesh geometry={earGeo} material={clothMat} />
+          </group>
+          <group ref={earR} position={[0.2, 0.42, -0.04]}>
+            <mesh geometry={foldedEarGeo} material={clothMat} />
+          </group>
+          <group rotation-x={TILT}>
+            {/* light on his forehead */}
+            <mesh geometry={headGeo} material={skinMat} />
+          <mesh geometry={ballGeo} material={shineMat} position={[-0.13, 0.15, 0.39]} rotation={[-0.35, -0.35, 0.5]} scale={[0.05, 0.026, 0.01]} />
+          <group ref={eyes}>
+            {[-1, 1].map((s, i) => (
+              <group key={s} position={[s * 0.128, 0, 0.414]} rotation-y={s * 0.3}>
+                <group ref={(g) => void (g && (open.current[i] = g))}>
+                  <mesh geometry={ballGeo} material={inkMat} scale={[0.058, 0.078, 0.03]} />
+                  <mesh geometry={ballGeo} material={shineMat} position={[0.018, 0.03, 0.026]} scale={[0.021, 0.024, 0.008]} />
+                  <mesh geometry={ballGeo} material={shineMat} position={[-0.018, -0.03, 0.026]} scale={[0.01, 0.011, 0.006]} />
+                </group>
+                <group ref={(g) => void (g && (lids.current[i] = g))} position={[0, 0.078, 0]}>
+                  <mesh geometry={lidGeo} material={lidMat} scale={[0.074, 0.1, 0.044]} />
+                </group>
+                <group ref={(g) => void (g && (arcs.current[i] = g))} visible={false} position={[0, 0, 0.018]}>
+                  <mesh material={inkMat} position={[0, -0.02, 0]}>
+                    <torusGeometry args={[0.05, 0.014, 8, 18, Math.PI]} />
+                  </mesh>
+                </group>
+                <group ref={(g) => void (g && (squints.current[i] = g))} visible={false} position={[0, 0, 0.018]} scale={[s, 1, 1]}>
+                  {[1, -1].map((up) => (
+                    <mesh key={up} material={inkMat} position={[0, up * 0.024, 0]} rotation-z={up * -1}>
+                      <capsuleGeometry args={[0.014, 0.06, 4, 8]} />
+                    </mesh>
+                  ))}
+                </group>
+              </group>
+            ))}
+          </group>
+          {[-1, 1].map((s, i) => (
+            <mesh key={s} geometry={ballGeo} position={[s * 0.205, -0.1, 0.378]} rotation-y={s * 0.55} scale={[0.046, 0.028, 0.012]}>
+              <meshBasicMaterial ref={(m) => void (m && (cheeks.current[i] = m))} color="#ff9fb8" transparent opacity={0.7} />
+            </mesh>
+          ))}
+          </group>
         </group>
-        {/* cheeks */}
-        {[-0.24, 0.24].map((x) => (
-          <mesh key={x} position={[x, -0.07, 0.31]} scale={[1, 0.6, 0.3]}>
-            <sphereGeometry args={[0.06, 10, 8]} />
-            <meshBasicMaterial ref={(m) => void (m && (cheeks.current[x < 0 ? 0 : 1] = m))} color="#ff9fb8" transparent opacity={0.8} />
-          </mesh>
-        ))}
         <Glow color="#bfeaff" size={2.2} opacity={0.35} />
       </group>
 
@@ -306,7 +285,8 @@ export function Mascot({ mode, home = [0, 1.2, 0], chase, sleeping: sleepProp, o
       ) : (
         showSpeech &&
         !panelOpen &&
-        speech && (
+        speech &&
+        readKey !== speech.key && (
           <Html key={speech.key} position={[0, 1.2, 0]} center calculatePosition={onScreen} zIndexRange={[12, 0]}>
             <div className="bubble3d">{speech.text}</div>
           </Html>

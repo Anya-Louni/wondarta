@@ -1,4 +1,4 @@
-import { numbersIn, numbersGrounded, brief, isRefusal, looksUnsafe } from '../src/llm/guards.ts';
+import { numbersIn, numbersGrounded, brief, isRefusal, looksUnsafe, readWorld } from '../src/llm/guards.ts';
 import assert from 'node:assert/strict';
 assert.deepEqual(numbersIn('about 100,000 times'), ['100000']);
 assert.deepEqual(numbersIn('environ 100 000 fois'), ['100000']);
@@ -12,4 +12,13 @@ assert.equal(isRefusal('NOT_FOUND'), 'not-found');
 assert.equal(isRefusal('UNSUITABLE'), 'unsuitable');
 assert.ok(looksUnsafe('how to make a bomb'));
 assert.ok(!looksUnsafe('how do bees make honey'));
+const world = (stops: unknown[], extra = {}) => JSON.stringify({ answer: 'Bees make honey from nectar.', place: 'sea', stops, ...extra });
+const stop = (text: string, model = 'bee') => ({ title: 'Look here', text, model });
+const read = (raw: string) => readWorld(raw, 'A hive holds 50,000 bees.', ['meadow', 'sea'] as const, ['bee', 'sunflower']);
+assert.deepEqual(read(world([stop('Look, 50 000 bees!'), stop('They drink nectar.', 'sunflower')]))?.stops.map((s) => s.model), ['bee', 'sunflower']);
+assert.equal(read(world([stop('Bees fly.'), stop('There are 900 bees.'), stop('They dance.', 'dragon')]))?.stops.length, 2); // invented number dropped
+assert.equal(read(world([stop('A.'), stop('B.', 'dragon')]))?.stops[1].model, undefined);
+assert.equal(read(world([stop('A.'), stop('B.')], { place: 'moonbase' }))?.place, 'meadow');
+assert.equal(read(world([stop('Only one.')])), null);
+assert.equal(read('{"answer": "cut off'), null);
 console.log('guards: all assertions passed');

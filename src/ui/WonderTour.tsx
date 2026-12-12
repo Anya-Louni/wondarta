@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Home, Search } from 'lucide-react';
-import { Vector3 } from 'three';
 import { useApp } from '../state/store';
 import { WONDERS } from '../content/wonders';
 import { tx } from '../content/loader';
 import { speak, stopSpeaking } from '../audio/tts';
 import { sfx } from '../audio/sfx';
 import { commonsVideo } from '../wiki/wikipedia';
-import { stopPoints, wonderFocus } from '../scenes/Wonder';
+import { wonderFocus } from '../scenes/wonderGuide';
+import { mascotBus } from '../three/playerState';
 import { WondooAvatar } from './Parts';
 
 /**
@@ -26,10 +26,9 @@ export function WonderTour() {
   const [video, setVideo] = useState<{ src: string; page: string; file: string } | null>(null);
 
   const built = visit?.kind === 'built' ? WONDERS.find((w) => w.id === visit.id) : undefined;
-  const points = useMemo(() => stopPoints(visit), [visit]);
   const stops = useMemo(() => {
     if (built) return built.stops.map((s) => ({ title: tx(s.title, lang), text: tx(s.text, lang) }));
-    if (visit?.kind === 'wiki') return visit.parts.map((text, k) => ({ title: t('wonder.step', { n: k + 1 }), text }));
+    if (visit?.kind === 'wiki') return visit.stops.map((s, k) => ({ title: s.title ?? t('wonder.step', { n: k + 1 }), text: s.text }));
     return [];
   }, [built, visit, lang, t]);
   const intro = built ? tx(built.intro, lang) : t('wonder.introWiki');
@@ -46,16 +45,14 @@ export function WonderTour() {
   }, [built, visit]);
 
   useEffect(() => {
-    const p = i >= 0 && i < stops.length ? points[i] : null;
-    wonderFocus.index = p ? i : -1;
-    wonderFocus.at = p ? new Vector3(p[0] + 0.9, p[1] + 0.4, p[2] + 0.9) : null;
+    wonderFocus.index = i < stops.length ? i : -1;
+    mascotBus.emit(i < stops.length ? 'wave' : 'happy');
     speak(i < 0 ? intro : i < stops.length ? stops[i].text : t('wonder.end'), lang);
     return () => stopSpeaking();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
   useEffect(
     () => () => {
-      wonderFocus.at = null;
       wonderFocus.index = -1;
     },
     [],

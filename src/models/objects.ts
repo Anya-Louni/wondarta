@@ -3,8 +3,6 @@ import { G, M, ball, flatShape, limb, mesh, pattern, tube } from './kit';
 
 /** Props, gear and portal emblems. Same conventions as animals: face +Z, stand on y = 0. */
 
-type V3 = [number, number, number];
-
 const lathe = (pts: [number, number][], m: ReturnType<typeof M>, segs = 32) =>
   new Mesh(new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), segs), m);
 
@@ -68,23 +66,6 @@ export function cricketBat() {
   return g;
 }
 
-export function soccerBall() {
-  const map = pattern('soccer', (c, s) => {
-    c.fillStyle = '#fbfbf7';
-    c.fillRect(0, 0, s, s);
-    c.fillStyle = '#1b1b1f';
-    const pent = (x: number, y: number, r: number) => {
-      c.beginPath();
-      for (let k = 0; k < 5; k++) c.lineTo(x + r * Math.cos(-Math.PI / 2 + (k * 2 * Math.PI) / 5), y + r * Math.sin(-Math.PI / 2 + (k * 2 * Math.PI) / 5));
-      c.fill();
-    };
-    for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) pent(32 + x * 64 + (y % 2) * 32, 42 + y * 86, 20);
-  });
-  const g = new Group();
-  g.add(ball(M('#ffffff', { rough: 0.35, coat: 0.5, map }), [0, 0.35, 0], 0.35));
-  return g;
-}
-
 export function heartOrgan() {
   const g = new Group();
   const red = M('#d7263d', { rough: 0.35, coat: 0.6 });
@@ -118,41 +99,6 @@ export function lungs() {
   return g;
 }
 
-export function book(color = '#2f6fe0', open = false) {
-  const g = new Group();
-  const cover = M(color, { rough: 0.5, coat: 0.3 });
-  const page = M('#fbf6ea', { rough: 0.8 });
-  if (open) {
-    for (const s of [-1, 1]) {
-      g.add(mesh(G.box(), cover, [s * 0.3, 0.03, 0], [0.62, 0.04, 0.8], [0, 0, s * 0.1]));
-      g.add(mesh(G.box(), page, [s * 0.29, 0.08, 0], [0.56, 0.06, 0.74], [0, 0, s * 0.1]));
-    }
-    return g;
-  }
-  g.add(mesh(G.box(), cover, [0, 0.4, 0], [0.12, 0.8, 0.6]));
-  g.add(mesh(G.box(), page, [0.01, 0.4, 0], [0.1, 0.74, 0.56]));
-  return g;
-}
-
-export function robot() {
-  const g = new Group();
-  const shell = M('#f2f5f8', { rough: 0.25, coat: 0.8 });
-  const accent = M('#ff5ac8', { rough: 0.25, coat: 0.8 });
-  const screen = M('#1b2a44', { rough: 0.2, coat: 1 });
-  g.add(mesh(G.capsule(), shell, [0, 0.45, 0], [0.5, 0.3, 0.4]));
-  g.add(ball(shell, [0, 0.95, 0], [0.32, 0.26, 0.28]));
-  g.add(ball(screen, [0, 0.95, 0.12], [0.24, 0.16, 0.18]));
-  for (const s of [-1, 1]) {
-    g.add(ball(M('#7ce3ff', { emissive: '#7ce3ff', emissiveIntensity: 1.2 }), [s * 0.09, 0.97, 0.28], [0.045, 0.06, 0.02]));
-    g.add(limb(shell, [s * 0.3, 0.55, 0], [s * 0.42, 0.3, 0.08], 0.06));
-    g.add(ball(accent, [s * 0.43, 0.28, 0.09], 0.07));
-    g.add(ball(M('#8a97a8', { rough: 0.3, metal: 0.4 }), [s * 0.15, 0.08, 0], [0.12, 0.08, 0.14]));
-  }
-  g.add(limb(M('#8a97a8', { metal: 0.5, rough: 0.3 }), [0, 1.18, 0], [0, 1.38, 0], 0.015));
-  g.add(ball(accent, [0, 1.4, 0], 0.06));
-  return g;
-}
-
 export function palette() {
   const g = new Group();
   const s = new Shape();
@@ -182,16 +128,6 @@ export function compass() {
   g.add(mesh(G.cyl(), M('#dff6ff', { rough: 0, coat: 1, opacity: 0.3 }), [0, 0.15, 0], [0.4, 0.02, 0.4]));
   g.rotation.x = 0.9;
   g.position.y = 0.35;
-  return g;
-}
-
-export function scroll() {
-  const g = new Group();
-  const paper = M('#f3e3bc', { rough: 0.8, side: 2 });
-  g.add(mesh(G.cyl(), paper, [0, 0.5, 0], [0.4, 0.8, 0.01], [0, 0, 0]));
-  for (const y of [0.1, 0.9]) g.add(mesh(G.cyl(), M('#b98552', { rough: 0.5 }), [0, y, 0.02], [0.06, 0.95, 0.06], [0, 0, Math.PI / 2]));
-  const ink = M('#6b4526');
-  for (let i = 0; i < 5; i++) g.add(mesh(G.cyl(), ink, [0, 0.72 - i * 0.1, 0.02], [0.004, 0.5 - (i % 2) * 0.15, 0.004], [0, 0, Math.PI / 2]));
   return g;
 }
 
@@ -247,14 +183,6 @@ export function sunflower() {
   return g;
 }
 
-export function speaker() {
-  const g = new Group();
-  g.add(mesh(G.capsule(), M('#f2f5f8', { rough: 0.25, coat: 0.8 }), [0, 0.5, 0], [0.5, 0.45, 0.35]));
-  g.add(mesh(G.cyl(), M('#2b3a50', { rough: 0.6 }), [0, 0.58, 0.16], [0.16, 0.04, 0.16], [Math.PI / 2, 0, 0]));
-  g.add(mesh(G.cyl(), M('#2b3a50', { rough: 0.6 }), [0, 0.3, 0.16], [0.08, 0.04, 0.08], [Math.PI / 2, 0, 0]));
-  return g;
-}
-
 export function flask() {
   const g = new Group();
   const glass = M('#dff6ff', { rough: 0, coat: 1, opacity: 0.35 });
@@ -280,28 +208,6 @@ export function atom() {
     r.rotation.set(Math.PI / 2 + 0.6 * Math.cos((i * 2 * Math.PI) / 3), 0.6 * Math.sin((i * 2 * Math.PI) / 3), 0);
     g.add(r);
   }
-  return g;
-}
-
-export function bust() {
-  const g = new Group();
-  const marble = M('#f1ece4', { rough: 0.35, coat: 0.4 });
-  g.add(mesh(G.cyl(), marble, [0, 0.12, 0], [0.3, 0.24, 0.3]));
-  g.add(ball(marble, [0, 0.42, 0], [0.38, 0.22, 0.24]));
-  g.add(limb(marble, [0, 0.5, 0], [0, 0.72, 0.02], 0.09));
-  g.add(ball(marble, [0, 0.88, 0.04], [0.17, 0.21, 0.19]));
-  g.add(ball(marble, [0, 0.97, -0.03], [0.18, 0.14, 0.18]));
-  return g;
-}
-
-export function globe() {
-  const g = new Group();
-  g.add(mesh(G.cyl(), M('#c9a25a', { rough: 0.3, metal: 0.6 }), [0, 0.04, 0], [0.25, 0.08, 0.25]));
-  g.add(limb(M('#c9a25a', { rough: 0.3, metal: 0.6 }), [0, 0.08, 0], [0, 0.3, 0], 0.03));
-  g.add(ball(M('#3aa0ff', { rough: 0.25, coat: 0.8 }), [0, 0.62, 0], 0.34));
-  const land = M('#4cc26a', { rough: 0.5 });
-  for (const p of [[0.18, 0.72, 0.24], [-0.22, 0.6, 0.22], [0.05, 0.45, 0.3], [-0.1, 0.82, 0.25], [0.28, 0.58, 0.1]] as V3[]) g.add(ball(land, p, [0.12, 0.09, 0.06]));
-  g.add(mesh(G.torus(0.02, Math.PI * 1.2), M('#c9a25a', { rough: 0.3, metal: 0.6 }), [0, 0.62, 0], 0.4, [0, Math.PI / 2, 0]));
   return g;
 }
 

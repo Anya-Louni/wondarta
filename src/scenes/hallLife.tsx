@@ -4,7 +4,6 @@ import { AdditiveBlending, CircleGeometry, Color, Group, InstancedMesh, Mesh, Me
 import { FISH, RARITY, rollFish, type FishKind } from '../content/fish';
 import { useApp } from '../state/store';
 import { player } from '../three/playerState';
-import { useQuality } from '../three/quality';
 import { sfx } from '../audio/sfx';
 import { Glow } from '../three/Environment';
 
@@ -16,9 +15,7 @@ import { Glow } from '../three/Environment';
  */
 export function BakedShadows() {
   const { gl, scene } = useThree();
-  const low = useQuality((s) => s.tier === 'low');
   useEffect(() => {
-    if (low) return;
     gl.shadowMap.autoUpdate = false;
     const bake = () => {
       scene.traverse((o) => {
@@ -34,7 +31,7 @@ export function BakedShadows() {
       ids.forEach(window.clearTimeout);
       gl.shadowMap.autoUpdate = true;
     };
-  }, [gl, scene, low]);
+  }, [gl, scene]);
   return null;
 }
 

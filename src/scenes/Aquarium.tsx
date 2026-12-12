@@ -10,6 +10,8 @@ import { Nature, preloadNature } from '../models/kenney';
 import { Label3D } from '../three/Label3D';
 import { circleBounds } from '../three/Player';
 import { SceneShell } from '../three/SceneShell';
+import { Scenery } from './scenery/Scenery';
+import { oceanSet } from './scenery/wilds';
 import { Terrain } from '../three/Terrain';
 import { Grass } from '../three/props';
 import { Bubbles } from '../three/Environment';
@@ -43,11 +45,6 @@ const REEF = { x: -12, z: -6, r: 8 };
 const KELP = { x: 9, z: 8, r: 7 };
 
 const REEF_SET: [string, number, number, number][] = [
-  ['coral', -13.5, -7.5, 1.7],
-  ['coral', -10.2, -4.4, 1.3],
-  ['coral', -15.2, -3.6, 1.1],
-  ['coral', -9.4, -9.2, 1.5],
-  ['coral', -12.4, -10.6, 1.2],
   ['anemone', -11, -6.4, 1.1],
   ['anemone', -14.4, -5.2, 0.9],
   ['starfish', -9.8, -6.6, 0.8],
@@ -242,17 +239,19 @@ export function Aquarium() {
       <School center={[8, 3.4, 6]} radius={5} count={16} tint="#8fd8ff" />
 
       <Rocks />
+      <Scenery make={oceanSet} />
+      <Model id="chest" position={[2.4, 0, -13.6]} fit={1.5} rotation-y={-0.3} />
 
       {/* reef */}
       <ZoneLabel position={[REEF.x, 4.2, REEF.z]} text={t('zones.reef')} />
       {REEF_SET.map(([id, x, z, fit], i) => (
         <group key={i} position={[x, 0, z]} rotation-y={rnd(i, 3) * 6.3}>
-          <Model id={id as 'coral'} fit={fit} />
+          <Model id={id as 'anemone'} fit={fit} />
         </group>
       ))}
       <Drifter id="clownfish" position={[-10.8, 1.5, -6.2]} fit={0.9} speed={1.2} />
       <Drifter id="clownfish" position={[-11.6, 1.1, -5.4]} fit={0.7} speed={1.4} />
-      <Drifter id="octopus" position={[-8, 1, 6]} fit={1.8} speed={0.4} />
+      <Drifter id="octopus" position={[-9.8, 1.7, 4.4]} fit={1.8} speed={0.4} />
 
       {/* kelp forest */}
       <ZoneLabel position={[KELP.x, 4.6, KELP.z]} text={t('zones.kelp')} />

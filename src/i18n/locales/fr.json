@@ -78,7 +78,7 @@
   },
   "ask": {
     "title": "Pose-moi une question",
-    "placeholder": "Qu'est-ce que tu veux savoir ?",
+    "placeholder": "Quel monde veux-tu que je construise ?",
     "go": "Demander",
     "thinking": "Je cherche sur Wikipédia…",
     "notFound": "J'ai cherché sur Wikipédia, mais je n'ai pas trouvé de bonne réponse. Essaie autrement !",
@@ -418,8 +418,8 @@
     "warming": "Wondoo échauffe sa voix... {{pct}} %"
   },
   "wonder": {
-    "followMe": "Suis-moi ! Allons le voir en 3D !",
-    "introWiki": "Ooh, quelle super question ! Suis-moi, je t’ai construit un petit monde là-dessus !",
+    "followMe": "Entre ! Je t’ai construit un monde !",
+    "introWiki": "J’ai construit tout cet endroit pour ta question ! Quelques étapes, un grand secret. On y va ?",
     "follow": "Suis-moi !",
     "go": "C’est parti !",
     "end": "Waouh, on a réussi ! Tu as appris quelque chose de génial aujourd’hui.",

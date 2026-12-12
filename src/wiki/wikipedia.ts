@@ -136,17 +136,18 @@ export async function retrieve(query: string, lang: Lang, englishQuery?: string)
 
 const thumbCache = new Map<string, Promise<{ src: string; page: string } | null>>();
 
-/** Lead image of an English Wikipedia article (hosted on Wikimedia Commons). */
-export function wikiThumb(title: string) {
-  if (!thumbCache.has(title)) {
+/** Lead image of a Wikipedia article (hosted on Wikimedia Commons); English unless another edition's address is given. */
+export function wikiThumb(title: string, site = 'https://en.wikipedia.org') {
+  const id = `${site} ${title}`;
+  if (!thumbCache.has(id)) {
     thumbCache.set(
-      title,
-      getJson<{ thumbnail?: { source: string }; content_urls?: { desktop?: { page: string } } }>(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`).then((d) =>
+      id,
+      getJson<{ thumbnail?: { source: string }; content_urls?: { desktop?: { page: string } } }>(`${site}/api/rest_v1/page/summary/${encodeURIComponent(title)}`).then((d) =>
         d?.thumbnail ? { src: d.thumbnail.source, page: d.content_urls?.desktop?.page ?? '' } : null,
       ),
     );
   }
-  return thumbCache.get(title)!;
+  return thumbCache.get(id)!;
 }
 
 interface VideoInfoResp {

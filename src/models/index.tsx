@@ -17,7 +17,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BufferGeometry, Material, Mesh } from 'three';
 import * as A from './animals';
+import * as C from './creatures';
 import * as O from './objects';
+import * as T from './things';
 import IDS from './modelIds.json';
 
 /**
@@ -26,7 +28,7 @@ import IDS from './modelIds.json';
  */
 const BUILDERS = {
   elephant: () => A.elephant(),
-  mammoth: A.mammoth,
+  mammoth: C.mammoth,
   lion: A.lion,
   zebra: A.zebra,
   giraffe: A.giraffe,
@@ -37,15 +39,15 @@ const BUILDERS = {
   rabbit: () => A.rabbit(),
   bat: A.bat,
   owl: A.owl,
-  eagle: A.eagle,
-  parrot: A.parrot,
+  eagle: C.eagle,
+  parrot: C.parrot,
   penguin: A.penguin,
   feather: A.feather,
   snake: A.snake,
   turtle: () => A.turtle(),
   tortoise: () => A.turtle({ tortoise: true }),
   lizard: A.lizard,
-  fish: A.fish,
+  fish: C.fish,
   frog: () => A.frog(),
   froglet: () => A.frog({ scale: 0.7, tail: true }),
   tadpole: A.tadpole,
@@ -56,43 +58,60 @@ const BUILDERS = {
   kangaroo: A.kangaroo,
   whale: A.whale,
   octopus: A.octopus,
-  jellyfish: A.jellyfish,
-  clownfish: A.clownfish,
+  jellyfish: T.jellyfish,
+  clownfish: C.clownfish,
   starfish: A.starfish,
   crab: A.crab,
-  coral: A.coral,
+  coral: T.coral,
   anemone: A.anemone,
-  kelp: A.kelp,
-  trex: A.trex,
-  diplodocus: A.diplodocus,
-  triceratops: A.triceratops,
+  kelp: T.kelp,
+  trex: C.trex,
+  diplodocus: C.diplodocus,
+  triceratops: C.triceratops,
+  stegosaurus: C.stegosaurus,
+  pterosaur: C.pterosaur,
   moon: O.moon,
   shuttlecock: O.shuttlecock,
   paddle: O.paddle,
   'curling-stone': O.curlingStone,
   'cricket-bat': O.cricketBat,
-  'soccer-ball': O.soccerBall,
+  'soccer-ball': T.soccerBall,
   'heart-organ': O.heartOrgan,
   brain: O.brain,
   lungs: O.lungs,
-  book: () => O.book(),
-  'open-book': () => O.book('#b46cff', true),
-  robot: O.robot,
+  book: T.book,
+  'open-book': T.openBook,
+  robot: T.robot,
   palette: O.palette,
   compass: O.compass,
-  scroll: O.scroll,
+  scroll: T.scroll,
   lock: O.lock,
   'finish-flag': O.finishFlag,
   acorn: O.acorn,
   sunflower: O.sunflower,
-  speaker: O.speaker,
+  speaker: T.speaker,
   flask: O.flask,
   lens: O.lens,
   atom: O.atom,
-  bust: O.bust,
-  globe: O.globe,
+  bust: T.bust,
+  globe: T.globe,
   star: () => O.star(),
   nest: O.nest,
+  computer: T.computer,
+  microscope: T.microscope,
+  'white-cell': T.whiteCell,
+  bone: T.bone,
+  germ: T.germ,
+  didgeridoo: T.didgeridoo,
+  sitar: T.sitar,
+  koto: T.koto,
+  astronaut: T.astronaut,
+  telescope: T.telescope,
+  pyramid: T.pyramid,
+  trophy: T.trophy,
+  bottle: T.bottle,
+  can: T.can,
+  chest: T.chest,
 } satisfies Record<string, () => Group>;
 
 export type ModelId = keyof typeof BUILDERS;
@@ -116,8 +135,11 @@ function bake(src: Group): Group {
   src.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     let g = (o.geometry as BufferGeometry).clone();
-    if (g.index) g = g.toNonIndexed();
-    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    // kit models arrive as one indexed mesh per material already: keep the index
+    const kit = (o.material as { vertexColors?: boolean }).vertexColors;
+    if (g.index && !kit) g = g.toNonIndexed();
+    const keep = ['position', 'normal', kit ? 'color' : 'uv'];
+    for (const name of Object.keys(g.attributes)) if (!keep.includes(name)) g.deleteAttribute(name);
     g.applyMatrix4(o.matrixWorld);
     // mirrored parts (negative scale) would flip triangle winding once baked
     if (o.matrixWorld.determinant() < 0) {
@@ -204,7 +226,13 @@ export const Model = forwardRef<Group, ModelProps>(function Model({ id, fit, anc
 
 /** Best viewing angle per model for 2D thumbnails (default: 3/4 front). */
 const THUMB_POSE: Partial<Record<ModelId, { yaw?: number; pitch?: number }>> = {
-  fish: { yaw: -1.25 },
+  fish: { yaw: -1.1 },
+  clownfish: { yaw: -1.0 },
+  stegosaurus: { yaw: -1.1 },
+  trex: { yaw: -0.9 },
+  triceratops: { yaw: -0.7 },
+  eagle: { yaw: -0.4, pitch: 0.5 },
+  pterosaur: { yaw: -0.4, pitch: 0.6 },
   snake: { yaw: -1.0, pitch: 0.35 },
   lizard: { yaw: -1.2, pitch: 0.35 },
   butterfly: { yaw: 0, pitch: 1.1 },

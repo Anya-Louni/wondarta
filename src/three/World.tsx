@@ -1,17 +1,19 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import { Color, Group, ShaderMaterial } from 'three';
 import { useQuality } from './quality';
+import { cloudTexture } from './textures';
 
 /**
  * Image-based lighting without downloading an HDR: a few glowing panels are
  * rendered once into a cube map (frames=1). Glossy materials (Wondoo, glass,
  * lacquered models) pick up soft sky reflections, the Frutiger Aero sheen.
  */
-export function Atmosphere({ sky = '#cfeeff', ground = '#bfe9a8', warm = '#fff1d6', intensity = 1 }: { sky?: string; ground?: string; warm?: string; intensity?: number }) {
+export function Atmosphere({ sky = '#cfeeff', ground = '#bfe9a8', warm = '#fff1d6', intensity = 1, children }: { sky?: string; ground?: string; warm?: string; intensity?: number; children?: ReactNode }) {
   return (
     <Environment resolution={128} frames={1} environmentIntensity={0.45 * intensity}>
+      {children}
       <Lightformer form="rect" intensity={1.3} color={sky} scale={[30, 30, 1]} position={[0, 14, 0]} rotation-x={Math.PI / 2} />
       <Lightformer form="rect" intensity={0.5} color={ground} scale={[30, 30, 1]} position={[0, -6, 0]} rotation-x={-Math.PI / 2} />
       <Lightformer form="circle" intensity={4} color={warm} scale={5} position={[10, 8, 8]} target={[0, 0, 0]} />
@@ -44,22 +46,15 @@ export function GroundShadows({ size = 30, far = 1.4, opacity = 0.42, y = 0.012 
   );
 }
 
-/** Puffy drifting clouds made of a few spheres each (no textures). */
+/** Soft drifting clouds, one painted card each, always facing you. */
 export function Clouds({ count = 7, radius = 55, height = 26, color = '#ffffff' }: { count?: number; radius?: number; height?: number; color?: string }) {
-  const low = useQuality((s) => s.tier === 'low');
-  count = low ? 4 : count;
   const g = useRef<Group>(null);
   const clouds = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => {
         const a = (i / count) * Math.PI * 2 + i * 0.37;
-        const puffs = Array.from({ length: 5 + (i % 3) }, (_, k) => ({
-          x: (k - 2.5) * 2.2 + Math.sin(k * 3.1 + i) * 0.8,
-          y: Math.cos(k * 1.7 + i) * 0.7,
-          z: Math.sin(k * 2.3) * 1.2,
-          r: 1.8 + Math.abs(Math.sin(k * 2.1 + i)) * 1.6,
-        }));
-        return { x: Math.cos(a) * radius, z: Math.sin(a) * radius, y: height + (i % 3) * 3, puffs, s: 0.8 + (i % 4) * 0.2 };
+        const size = 24 + (i % 4) * 7;
+        return { pos: [Math.cos(a) * radius, height + (i % 3) * 4, Math.sin(a) * radius] as [number, number, number], size, map: cloudTexture(i % 3) };
       }),
     [count, radius, height],
   );
@@ -69,14 +64,9 @@ export function Clouds({ count = 7, radius = 55, height = 26, color = '#ffffff' 
   return (
     <group ref={g}>
       {clouds.map((c, i) => (
-        <group key={i} position={[c.x, c.y, c.z]} scale={c.s} rotation-y={-Math.atan2(c.z, c.x)}>
-          {c.puffs.map((p, k) => (
-            <mesh key={k} position={[p.x, p.y, p.z]} scale={[p.r, p.r * 0.72, p.r]}>
-              <sphereGeometry args={[1, low ? 10 : 18, low ? 7 : 12]} />
-              <meshStandardMaterial color={color} emissive="#dff4ff" emissiveIntensity={0.35} roughness={1} fog={false} />
-            </mesh>
-          ))}
-        </group>
+        <sprite key={i} position={c.pos} scale={[c.size, c.size * 0.8, 1]} renderOrder={-1}>
+          <spriteMaterial map={c.map} color={color} transparent opacity={0.95} depthWrite={false} fog={false} toneMapped={false} />
+        </sprite>
       ))}
     </group>
   );

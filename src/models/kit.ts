@@ -102,7 +102,8 @@ export function mesh(g: BufferGeometry, m: Material, pos: V3 = [0, 0, 0], scale:
   return x;
 }
 
-export const ball = (m: Material, pos: V3, r: V3 | number) => mesh(G.sphere(), m, pos, r);
+/** Small parts (eyes, toes, petals) use the coarse ball: nobody can tell, and there are a lot of them. */
+export const ball = (m: Material, pos: V3, r: V3 | number) => mesh((typeof r === 'number' ? r : Math.max(...r)) < 0.1 ? G.lowSphere() : G.sphere(), m, pos, r);
 
 /** Cylinder between two points (limbs, necks, antlers). */
 export function limb(m: Material, a: V3, b: V3, r: number, taper = 1) {

@@ -4,6 +4,7 @@ import { SceneShell } from '../three/SceneShell';
 import { circleBounds } from '../three/Player';
 import { Bubbles, Twinkles } from '../three/Environment';
 import { FloorDisc, GlassWall } from '../three/props';
+import { Terrain } from '../three/Terrain';
 import { THEMES } from './themes';
 
 export const MINI_RADIUS = 10;
@@ -28,7 +29,10 @@ export function MiniScene({ sceneId }: { sceneId: Exclude<CategoryId, 'animals' 
       lights={theme.lights}
       hotspotColor={theme.hotspotColor}
     >
-      <FloorDisc radius={MINI_RADIUS} color={theme.floor} rim={theme.rim} />
+      <group position={[0, -0.06, 0]}>
+        <Terrain size={120} segments={64} flatRadius={theme.land.flat} base={theme.land.base} hill={theme.land.hill} />
+      </group>
+      <FloorDisc radius={MINI_RADIUS} color={theme.floor} rim={theme.rim} earth={sceneId === 'sports' || sceneId === 'history'} />
       <GlassWall radius={MINI_RADIUS} color={theme.wall} />
       <Bubbles count={24} radius={MINI_RADIUS - 1} height={8} color={theme.bubble ?? '#ffffff'} />
       <Twinkles count={30} scale={[16, 6, 16]} position={[0, 3, 0]} size={3} speed={0.25} color={theme.bubble ?? '#ffffff'} />

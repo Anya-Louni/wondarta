@@ -9,6 +9,7 @@ import { wikiThumb } from '../wiki/wikipedia';
  */
 export function WikiPicture({
   title,
+  site,
   position,
   rotationY = 0,
   width = 2,
@@ -16,6 +17,8 @@ export function WikiPicture({
   frame = '#d8b24a',
 }: {
   title: string;
+  /** Address of the Wikipedia the title belongs to (English by default). */
+  site?: string;
   position: [number, number, number];
   rotationY?: number;
   width?: number;
@@ -25,7 +28,7 @@ export function WikiPicture({
   const [tex, setTex] = useState<Texture | null>(null);
   useEffect(() => {
     let alive = true;
-    wikiThumb(title).then((thumb) => {
+    wikiThumb(title, site).then((thumb) => {
       if (!thumb || !alive) return;
       const loader = new TextureLoader();
       loader.setCrossOrigin('anonymous');
@@ -42,7 +45,7 @@ export function WikiPicture({
     return () => {
       alive = false;
     };
-  }, [title]);
+  }, [title, site]);
 
   return (
     <group position={position} rotation-y={rotationY}>

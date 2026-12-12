@@ -5,6 +5,7 @@ import { Group, Vector3 } from 'three';
 
 const tmp = new Vector3();
 const dir = new Vector3();
+const HIDDEN = { visibility: 'hidden' } as const;
 
 /**
  * DOM label anchored in 3D (real HTML, so Arabic shaping and RTL just work).
@@ -37,7 +38,10 @@ export function Label3D({
   return (
     <group ref={anchor} position={position}>
       <Html center distanceFactor={distanceFactor} zIndexRange={[zIndex, 0]}>
-        <div ref={el}>{children}</div>
+        {/* hidden until the first frame places it, or labels behind you flash up */}
+        <div ref={el} style={HIDDEN}>
+          {children}
+        </div>
       </Html>
     </group>
   );

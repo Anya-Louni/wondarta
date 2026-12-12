@@ -1,10 +1,11 @@
 import type { Lang, SourcedText } from '../types/content';
 import { normalizeWord } from '../content/loader';
-import { llmAwake } from '../state/store';
+import { PLACES, llmAwake, type Place, type WorldStop } from '../state/store';
+import { WORLD_MODELS } from '../content/worldModels';
 import { retrieve, retrieveMore, retrieveTitle, topicOf, type Retrieved } from '../wiki/wikipedia';
 import { geminiGenerate } from './gemini';
-import { brief, isRefusal, looksUnsafe, numbersGrounded } from './guards';
-import { groundedSystem } from './prompts';
+import { brief, isRefusal, looksUnsafe, numbersGrounded, readWorld } from './guards';
+import { groundedSystem, worldSystem } from './prompts';
 
 /**
  * Wikipedia-grounded generation (real RAG, never unsourced):
@@ -15,7 +16,8 @@ import { groundedSystem } from './prompts';
  * If any step fails we say so honestly instead of generating something.
  */
 
-export type GroundedResult = ({ status: 'ok' } & SourcedText) | { status: 'not-found' | 'unsuitable' | 'asleep' | 'unverified' | 'offline' };
+/** `world` comes with Ask answers only: the walk that explains the answer. */
+export type GroundedResult = ({ status: 'ok'; world?: { place: Place; stops: WorldStop[] } } & SourcedText) | { status: 'not-found' | 'unsuitable' | 'asleep' | 'unverified' | 'offline' };
 
 function overlapOk(answer: string, source: string, lang: Lang): boolean {
   const words = answer
@@ -61,21 +63,25 @@ async function articleTitle(question: string): Promise<string | undefined> {
   }
 }
 
-async function answerFrom(r: Retrieved, question: string, lang: Lang): Promise<GroundedResult> {
+async function answerFrom(r: Retrieved, question: string, lang: Lang, build = false): Promise<GroundedResult> {
   const translating = Boolean(r.translatedFrom);
   const user = `SOURCE TEXT (Wikipedia article "${r.title}"):\n"""${r.text}"""\n\nQUESTION: ${question}`;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const raw = await geminiGenerate(groundedSystem(lang, translating), user, { maxTokens: 220 });
+    const raw = build
+      ? await geminiGenerate(worldSystem(lang, translating, PLACES, WORLD_MODELS), user, { maxTokens: 700, json: true })
+      : await geminiGenerate(groundedSystem(lang, translating), user, { maxTokens: 220 });
     const refusal = isRefusal(raw);
     if (refusal === 'unsuitable') return { status: 'unsuitable' };
     if (refusal === 'not-found') return { status: 'not-found' };
-    const text = brief(raw, 3);
+    const world = build ? readWorld(raw, r.text, PLACES, WORLD_MODELS) : null;
+    const text = build ? (world?.answer ?? '') : brief(raw, 3);
     if (!text) continue;
     if (!numbersGrounded(text, [r.text])) continue;
-    if (!translating && !overlapOk(text, r.text, lang)) continue;
+    if (!translating && !overlapOk([text, ...(world?.stops ?? []).map((s) => s.text)].join(' '), r.text, lang)) continue;
     return {
       status: 'ok',
       text,
+      world: world ? { place: world.place, stops: world.stops } : undefined,
       sourceType: 'ai-grounded',
       sourceMeta: {
         provider: 'wikipedia',
@@ -91,10 +97,10 @@ async function answerFrom(r: Retrieved, question: string, lang: Lang): Promise<G
 
 /** Answer from the article's opening; if that does not cover the question, from more of the article. */
 async function answerWithMore(r: Retrieved, q: string, lang: Lang): Promise<GroundedResult> {
-  const first = await answerFrom(r, q, lang);
+  const first = await answerFrom(r, q, lang, true);
   if (first.status !== 'not-found') return first;
   const more = await retrieveMore(r);
-  return more && more.text.length > r.text.length ? answerFrom(more, q, lang) : first;
+  return more && more.text.length > r.text.length ? answerFrom(more, q, lang, true) : first;
 }
 
 export async function askAnything(query: string, lang: Lang): Promise<GroundedResult> {

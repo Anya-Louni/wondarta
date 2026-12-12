@@ -78,7 +78,7 @@
   },
   "ask": {
     "title": "Ask about anything",
-    "placeholder": "What do you want to know?",
+    "placeholder": "What world shall I build you?",
     "go": "Ask",
     "thinking": "Looking it up on Wikipedia…",
     "notFound": "I looked on Wikipedia but couldn't find a good answer to that. Try asking another way!",
@@ -418,8 +418,8 @@
     "warming": "Wondoo is warming up its voice... {{pct}}%"
   },
   "wonder": {
-    "followMe": "Follow me! Let's go see it in 3D!",
-    "introWiki": "Ooh, what a great question! Follow me, I built a little world about it!",
+    "followMe": "Step inside! I built you a world!",
+    "introWiki": "I built this whole place just for your question! A few stops, one big secret. Shall we?",
     "follow": "Follow me!",
     "go": "Let's go!",
     "end": "Wow, we did it! You learned something amazing today.",

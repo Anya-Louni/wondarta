@@ -84,29 +84,32 @@ export function WondooAvatar({ size = 34, sleeping = false }: { size?: number; s
           <stop offset="1" stopColor="#2f9fdf" />
         </radialGradient>
       </defs>
-      {/* rabbit ears and hood, then the blue octopus face inside */}
-      <ellipse cx="13.5" cy="8" rx="3.4" ry="7.5" fill="#fff" stroke="#d7e6f0" strokeWidth="0.6" transform="rotate(-10 13.5 8)" />
-      <ellipse cx="26.5" cy="8" rx="3.4" ry="7.5" fill="#fff" stroke="#d7e6f0" strokeWidth="0.6" transform="rotate(10 26.5 8)" />
-      <ellipse cx="13.5" cy="8.5" rx="1.5" ry="5" fill="#ffc2d6" transform="rotate(-10 13.5 8.5)" />
-      <ellipse cx="26.5" cy="8.5" rx="1.5" ry="5" fill="#ffc2d6" transform="rotate(10 26.5 8.5)" />
-      <circle cx="20" cy="25" r="14" fill="#fff" stroke="#d7e6f0" strokeWidth="0.6" />
-      <circle cx="20" cy="26" r="10.5" fill="url(#nb)" />
-      <ellipse cx="15.5" cy="21.5" rx="3" ry="1.8" fill="#fff" opacity="0.8" />
+      {/* the plush hood: one ear up, one folded, its sewn-on bunny face, then the octopus looking out */}
+      <g stroke="#d3dce8" strokeWidth="0.6">
+        <ellipse cx="13" cy="7.5" rx="3.3" ry="7" fill="#fff" transform="rotate(-10 13 7.5)" />
+        <path d="M23.5 13 Q23.5 2.5 29 2.2 Q35 2.2 34.6 10.5 Q33.4 12.4 32 10.4 Q31.4 7.4 29.8 8.6 L29 14 Z" fill="#fff" />
+        <circle cx="20" cy="25" r="14.2" fill="#fff" />
+      </g>
+      <ellipse cx="13" cy="8" rx="1.5" ry="4.8" fill="#ffbfd2" transform="rotate(-10 13 8)" />
+      <path d="M25.6 11.5 Q25.6 5.5 28 5" stroke="#ffbfd2" strokeWidth="2" fill="none" strokeLinecap="round" />
+      <circle cx="17.4" cy="13.4" r="0.8" fill="#4a4460" />
+      <circle cx="22.6" cy="13.4" r="0.8" fill="#4a4460" />
+      <ellipse cx="20" cy="14.2" rx="1.1" ry="0.75" fill="#ff8fb2" />
+      <circle cx="20" cy="27" r="10.6" fill="none" stroke="#e58aa6" strokeWidth="0.7" strokeDasharray="1.6 1.4" />
+      <circle cx="20" cy="27" r="9.3" fill="url(#nb)" />
+      <ellipse cx="15.8" cy="21.6" rx="2" ry="1.1" fill="#fff" opacity="0.85" transform="rotate(-28 15.8 21.6)" />
       {sleeping ? (
-        <>
-          <path d="M13.5 26 q2.2 1.8 4.4 0" stroke="#10283c" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-          <path d="M22 26 q2.2 1.8 4.4 0" stroke="#10283c" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-        </>
+        <path d="M13.6 27 q2.2 1.9 4.4 0 M22 27 q2.2 1.9 4.4 0" stroke="#10283c" strokeWidth="1.6" fill="none" strokeLinecap="round" />
       ) : (
         <>
-          <ellipse cx="15.5" cy="26" rx="1.8" ry="2.4" fill="#10283c" />
-          <ellipse cx="24.5" cy="26" rx="1.8" ry="2.4" fill="#10283c" />
-          <circle cx="16.2" cy="23" r="0.7" fill="#fff" />
-          <circle cx="25.2" cy="23" r="0.7" fill="#fff" />
+          <ellipse cx="15.9" cy="27" rx="1.9" ry="2.6" fill="#10283c" />
+          <ellipse cx="24.1" cy="27" rx="1.9" ry="2.6" fill="#10283c" />
+          <circle cx="16.6" cy="26" r="0.75" fill="#fff" />
+          <circle cx="24.8" cy="26" r="0.75" fill="#fff" />
         </>
       )}
-      <ellipse cx="11" cy="28" rx="2.2" ry="1.3" fill="#ff9fb8" opacity="0.8" />
-      <ellipse cx="29" cy="28" rx="2.2" ry="1.3" fill="#ff9fb8" opacity="0.8" />
+      <ellipse cx="13.2" cy="30.2" rx="1.6" ry="1" fill="#ff9fb8" opacity="0.85" />
+      <ellipse cx="26.8" cy="30.2" rx="1.6" ry="1" fill="#ff9fb8" opacity="0.85" />
     </svg>
   );
 }

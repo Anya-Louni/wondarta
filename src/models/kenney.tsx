@@ -46,6 +46,9 @@ const PALETTE: Record<string, string> = {
   dirt: '#b98552',
   stone: '#b8c3cb',
   stoneDark: '#8f9ca6',
+  colorRed: '#e8473f',
+  colorPurple: '#8a5fe6',
+  colorYellow: '#ffc21f',
 };
 
 const tinted = new Map<Material, Material>();

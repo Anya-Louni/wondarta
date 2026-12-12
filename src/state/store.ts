@@ -13,10 +13,20 @@ export interface SavedWord {
   at: number;
 }
 
+/** The kinds of land a question's world can stand on. */
+export const PLACES = ['meadow', 'sea', 'desert', 'snow', 'space'] as const;
+export type Place = (typeof PLACES)[number];
+/** One stop of a question's world: what Wondoo says there, and the 3D model on show. */
+export interface WorldStop {
+  title?: string;
+  text: string;
+  model?: string;
+}
+
 /** The little world Wondoo builds for a question: a hand-made one, or one made from Wikipedia. */
 export type WonderVisit =
   | { kind: 'built'; id: string }
-  | { kind: 'wiki'; title: string; parts: string[]; url: string; videoTitle?: string; question?: string };
+  | { kind: 'wiki'; title: string; place: Place; stops: WorldStop[]; url: string; videoTitle?: string; question?: string };
 
 export interface MascotSpeech {
   text: string;

@@ -46,3 +46,32 @@ export function isRefusal(text: string): 'not-found' | 'unsuitable' | null {
   if (/UNSUITABLE/.test(text)) return 'unsuitable';
   return null;
 }
+
+/**
+ * Read the world the model designed. Anything it got wrong is dropped, not
+ * repaired: a stop with an invented number goes, an unknown model or place
+ * falls back. Fewer than two good stops is not a walk, so that is a failure.
+ */
+export function readWorld<P extends string>(raw: string, source: string, places: readonly P[], models: readonly string[]) {
+  let json: { answer?: unknown; place?: unknown; stops?: unknown };
+  try {
+    json = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+  } catch {
+    return null;
+  }
+  const words = (v: unknown, max: number) => (typeof v === 'string' ? brief(v, max) : '');
+  const answer = words(json.answer, 2);
+  if (!answer || !numbersGrounded(answer, [source]) || !Array.isArray(json.stops)) return null;
+  const used = new Set<string>();
+  const stops = json.stops
+    .slice(0, 3)
+    .map((s: Record<string, unknown> | null) => {
+      const id = String(s?.model ?? '');
+      const model = models.includes(id) && !used.has(id) ? id : undefined;
+      if (model) used.add(model);
+      return { title: words(s?.title, 1).slice(0, 48) || undefined, text: words(s?.text, 2), model };
+    })
+    .filter((s) => s.text && s.text.length <= 320 && numbersGrounded(`${s.title ?? ''} ${s.text}`, [source]));
+  if (stops.length < 2) return null;
+  return { answer, place: places.find((p) => p === json.place) ?? places[0], stops };
+}

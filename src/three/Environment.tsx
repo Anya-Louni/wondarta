@@ -1,9 +1,10 @@
-import { useMemo, useRef, type ComponentProps } from 'react';
+import { useMemo, useRef, useState, type ComponentProps } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import { AdditiveBlending, BackSide, Color, InstancedMesh, Object3D } from 'three';
 import { glowTexture } from './textures';
 import { useQuality } from './quality';
+import { SUN } from './BakedSky';
 
 /** Soft continuous sky gradient that behaves like light (Frutiger Aero), plus a sun glow. */
 export function GradientSky({ top = '#3fa9f5', horizon = '#dff6ff', bottom = '#bdeba0' }: { top?: string; horizon?: string; bottom?: string }) {
@@ -33,15 +34,17 @@ export function GradientSky({ top = '#3fa9f5', horizon = '#dff6ff', bottom = '#b
 
 /** Standard soft lighting: hemisphere sky/ground + a warm key light. No shadows (cheap). */
 export function SoftLights({ sky = '#e8f7ff', ground = '#9fd88a', keyLight = '#fff6e0', intensity = 1, shadows = false }) {
+  // the hall's shadows are drawn once and kept, so phones can afford them at half size
+  const [size] = useState(() => (useQuality.getState().tier === 'low' ? 1024 : 2048));
   return (
     <>
       <hemisphereLight args={[sky, ground, 0.55 * intensity]} />
       <directionalLight
-        position={shadows ? [14, 16, 9] : [8, 14, 6]}
+        position={shadows ? SUN : [8, 14, 6]}
         intensity={1.7 * intensity}
         color={keyLight}
         castShadow={shadows}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[size, size]}
         shadow-camera-left={-26}
         shadow-camera-right={26}
         shadow-camera-top={26}
@@ -64,6 +67,7 @@ export function Bubbles({ count = 40, radius = 12, height = 10, color = '#ffffff
   count = low ? Math.ceil(count * 0.4) : count;
   const ref = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
+  const uniforms = useMemo(() => ({ tint: { value: new Color(color) } }), [color]);
   const seeds = useMemo(
     () =>
       Array.from({ length: count }, () => ({
@@ -92,7 +96,23 @@ export function Bubbles({ count = 40, radius = 12, height = 10, color = '#ffffff
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false}>
       <sphereGeometry args={[1, low ? 8 : 14, low ? 6 : 10]} />
-      <meshStandardMaterial color={color} transparent opacity={0.35} roughness={0} envMapIntensity={1.5} />
+      {/* a soap film: clear in the middle, bright and faintly coloured at the rim */}
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        uniforms={uniforms}
+        vertexShader={`varying vec3 vN; varying vec3 vV; void main(){
+          vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal); vV = -p.xyz; gl_Position = projectionMatrix * p; }`}
+        fragmentShader={`uniform vec3 tint; varying vec3 vN; varying vec3 vV; void main(){
+          vec3 n = normalize(vN);
+          float rim = 1.0 - abs(dot(n, normalize(vV)));
+          float edge = rim * rim * rim;
+          vec3 film = 0.5 + 0.5 * cos(6.2831 * (rim * 1.3 + n.y * 0.4 + vec3(0.0, 0.33, 0.67)));
+          float glint = smoothstep(0.94, 0.985, dot(n, normalize(vec3(-0.45, 0.6, 0.66))));
+          gl_FragColor = vec4(mix(tint, film, 0.28) + glint, 0.05 + edge * 0.65 + glint * 0.8);
+        }`}
+      />
     </instancedMesh>
   );
 }
@@ -104,9 +124,9 @@ export function Twinkles(props: ComponentProps<typeof Sparkles>) {
 }
 
 /** Additive glow disc (bloom look without a post-processing pass). */
-export function Glow({ color = '#ffffff', size = 2, opacity = 0.8, position = [0, 0, 0] as [number, number, number] }) {
+export function Glow({ color = '#ffffff', size = 2, opacity = 0.8, position = [0, 0, 0] as [number, number, number], renderOrder = 0 }) {
   return (
-    <sprite position={position} scale={size}>
+    <sprite position={position} scale={size} renderOrder={renderOrder}>
       <spriteMaterial map={glowTexture()} color={color} transparent opacity={opacity} blending={AdditiveBlending} depthWrite={false} />
     </sprite>
   );

@@ -53,6 +53,26 @@ export function rephraseSystem(lang: Lang) {
   return `Rephrase the instruction for a children's puzzle in ${LANG_NAME[lang]}. Keep exactly the same meaning. Do not add any fact or number. One short sentence, max 12 words. Return only the sentence.`;
 }
 
+/** Ask: the answer is a small world to walk through, not a paragraph. */
+export function worldSystem(lang: Lang, translating: boolean, places: readonly string[], models: readonly string[]) {
+  return [
+    `You are Wondoo, an octopus in a rabbit costume who builds tiny 3D worlds. A child aged 7 to 12 asked a question. Build the world that answers it: one place and three stops you walk through together. Write every word the child reads in ${LANG_NAME[lang]}.`,
+    'The walk is one little story: stop 1 is what you can see, stop 2 is the hidden reason (how or why), stop 3 is the surprise worth telling a friend. Each stop leads to the next.',
+    'Use ONLY information stated in the SOURCE TEXT. Never add a fact, number or name from your own knowledge. Keep the real cause or reason intact.',
+    'If the SOURCE TEXT does not answer the question, reply exactly: NOT_FOUND',
+    'If the topic is not suitable for young children, reply exactly: UNSUITABLE',
+    translating ? 'The SOURCE TEXT is in English. Translate faithfully; do not add or change facts.' : '',
+    'Return ONLY JSON: {"answer": string, "place": string, "stops": [{"title": string, "text": string, "model": string}]}',
+    '- "answer": the question answered in one short sentence.',
+    `- "place": the one that fits best: ${places.join(', ')}.`,
+    '- "title": 2 to 4 words that make a child want to look. "text": 1 or 2 short sentences, at most 28 words, said to the child as if pointing at it.',
+    `- "model": the object standing at that stop, the closest match to what the text is about, different at each stop. Choose ids only from: ${models.join(', ')}. If nothing fits, use "".`,
+    'Use everyday words an 8-year-old knows ("the air", "tiny bits"), never textbook words. No markdown, no emojis.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 export function groundedSystem(lang: Lang, translating: boolean) {
   return [
     `You answer a child's question (age 6 to 10) in ${LANG_NAME[lang]}.`,

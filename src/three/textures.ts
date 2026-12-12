@@ -59,22 +59,132 @@ export function glowTexture() {
   });
 }
 
-/** Radial glossy floor: bright center fading to the rim color. */
-export function floorTexture(center: string, rim: string) {
-  return make(`floor:${center}:${rim}`, 512, (g, s) => {
-    const h = s / 2;
-    const rg = g.createRadialGradient(h, h, 0, h, h, h);
-    rg.addColorStop(0, center);
-    rg.addColorStop(1, rim);
-    g.fillStyle = rg;
+/** Pale marble: drifting clouds of warm and cool grey, crossed by thin veins. */
+export function marbleTexture() {
+  const t = make('marble', 512, (g, s) => {
+    g.fillStyle = '#f6f3ee';
     g.fillRect(0, 0, s, s);
-    g.strokeStyle = 'rgba(255,255,255,0.35)';
-    g.lineWidth = 3;
-    for (let r = 40; r < h; r += 46) {
-      g.beginPath();
-      g.arc(h, h, r, 0, Math.PI * 2);
-      g.stroke();
+    // every mark is drawn on the neighbouring tiles too, so nothing is cut at a seam
+    const tiled = (draw: (dx: number, dy: number) => void) => {
+      for (const dx of [-s, 0, s]) for (const dy of [-s, 0, s]) draw(dx, dy);
+    };
+    for (let i = 0; i < 46; i++) {
+      const x = Math.random() * s;
+      const y = Math.random() * s;
+      const r = 40 + Math.random() * 90;
+      tiled((dx, dy) => {
+        const rg = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        rg.addColorStop(0, i % 3 ? 'rgba(196,204,212,0.2)' : 'rgba(228,212,188,0.22)');
+        rg.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = rg;
+        g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+      });
     }
+    for (let i = 0; i < 12; i++) {
+      let x = Math.random() * s;
+      let y = Math.random() * s;
+      let a = 0.7 + Math.random() * 0.6;
+      const pts: [number, number][] = [[x, y]];
+      for (let k = 0; k < 46; k++) {
+        a += (Math.random() - 0.5) * 0.55;
+        x += Math.cos(a) * 9;
+        y += Math.sin(a) * 9;
+        pts.push([x, y]);
+      }
+      g.lineWidth = 0.7 + Math.random() * 1.8;
+      g.strokeStyle = `rgba(132,142,156,${0.14 + Math.random() * 0.22})`;
+      tiled((dx, dy) => {
+        g.beginPath();
+        pts.forEach(([px, py], k) => (k ? g.lineTo(px + dx, py + dy) : g.moveTo(px + dx, py + dy)));
+        g.stroke();
+      });
+    }
+  });
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** The smear of light a bright doorway leaves on polished stone. */
+export function sheenTexture() {
+  return make('sheen', 128, (g, s) => {
+    const down = g.createLinearGradient(0, 0, 0, s);
+    down.addColorStop(0, 'rgba(255,255,255,0.75)');
+    down.addColorStop(0.35, 'rgba(255,255,255,0.4)');
+    down.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = down;
+    g.fillRect(0, 0, s, s);
+    g.globalCompositeOperation = 'destination-in';
+    const across = g.createLinearGradient(0, 0, s, 0);
+    across.addColorStop(0, 'rgba(0,0,0,0)');
+    across.addColorStop(0.28, 'rgba(0,0,0,1)');
+    across.addColorStop(0.72, 'rgba(0,0,0,1)');
+    across.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = across;
+    g.fillRect(0, 0, s, s);
+  });
+}
+
+/**
+ * Laid stone for the subject rooms, in greys that multiply the room's own
+ * colour: rings of tiles with fine joints, stone chips, and a shaded rim.
+ */
+export function roomFloorTexture() {
+  return make('room-floor', 1024, (g, s) => {
+    const c = s / 2;
+    g.fillStyle = '#f4f4f4';
+    g.fillRect(0, 0, s, s);
+    const rings = 9;
+    const w = c / rings;
+    for (let r = 0; r < rings; r++) {
+      const n = Math.max(6, Math.round(2 * Math.PI * (r + 0.5) / 1.25));
+      for (let i = 0; i < n; i++) {
+        const a0 = ((i + (r % 2) / 2) / n) * Math.PI * 2;
+        const a1 = a0 + (Math.PI * 2) / n;
+        g.beginPath();
+        g.arc(c, c, (r + 1) * w, a0, a1);
+        g.arc(c, c, r * w, a1, a0, true);
+        g.closePath();
+        const k = 226 + Math.random() * 29;
+        g.fillStyle = `rgb(${k},${k},${k})`;
+        g.fill();
+        g.lineWidth = 2.4;
+        g.strokeStyle = 'rgba(110,116,130,0.45)';
+        g.stroke();
+      }
+    }
+    for (let i = 0; i < 16000; i++) {
+      const d = 1 + Math.random() * 1.8;
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,0.5)' : 'rgba(90,96,112,0.16)';
+      g.fillRect(Math.random() * s, Math.random() * s, d, d);
+    }
+    const rim = g.createRadialGradient(c, c, c * 0.72, c, c, c);
+    rim.addColorStop(0, 'rgba(60,70,100,0)');
+    rim.addColorStop(1, 'rgba(60,70,100,0.28)');
+    g.fillStyle = rim;
+    g.fillRect(0, 0, s, s);
+  });
+}
+
+/** One soft cumulus cloud: many overlapping puffs, bright on top, shaded below. */
+export function cloudTexture(variant: number) {
+  return make(`cloud:${variant}`, 256, (g, s) => {
+    const puff = (x: number, y: number, r: number, col: string) => {
+      const rg = g.createRadialGradient(x, y, 0, x, y, r);
+      rg.addColorStop(0, `rgba(${col},0.85)`);
+      rg.addColorStop(0.55, `rgba(${col},0.5)`);
+      rg.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = rg;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    const spots = Array.from({ length: 26 }, () => {
+      const u = Math.random() * 2 - 1;
+      const lift = (1 - u * u) * (0.35 + Math.random() * 0.65);
+      const r = s * (0.07 + 0.1 * (1 - Math.abs(u)) * (0.6 + Math.random() * 0.4));
+      return { x: s / 2 + u * s * 0.34, y: s * 0.6 - lift * s * 0.2, r };
+    });
+    for (const p of spots) puff(p.x, p.y + p.r * 0.35, p.r, '190,206,226');
+    for (const p of spots) puff(p.x - p.r * 0.1, p.y - p.r * 0.15, p.r * 0.92, '255,255,255');
   });
 }
 
@@ -154,9 +264,9 @@ export function groundTexture() {
  * @param spokes  directions (radians, as `Math.atan2(x, -z)`) to run a wedge to
  * @param warm    one direction that gets the warm amber wedge (Wondoo's Den)
  */
-export function hallFloorTexture(spokes: number[], warm: number) {
+export function hallFloorTexture(spokes: number[], warm: number, size = 1024) {
   const key = `hall-mosaic2:${spokes.map((s) => s.toFixed(2)).join(',')}:${warm.toFixed(2)}`;
-  const t = make(key, 1024, (g, s) => {
+  const t = make(key, size, (g, s) => {
     const c = s / 2;
     const R = s / 2;
     // world radius 21 m maps to R, so metres are easy to think in
@@ -202,10 +312,21 @@ export function hallFloorTexture(spokes: number[], warm: number) {
         // each tile a touch lighter or darker than its neighbour, like fired glaze
         g.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${Math.random() * 0.22})` : `rgba(70,130,170,${Math.random() * 0.07})`;
         g.fill();
-        g.lineWidth = 0.055 * m;
-        g.strokeStyle = 'rgba(255,255,255,0.9)';
+        // grout: a light edge with a fine dark joint, so each tile looks set
+        g.lineWidth = 0.075 * m;
+        g.strokeStyle = 'rgba(255,255,255,0.75)';
+        g.stroke();
+        g.lineWidth = 0.032 * m;
+        g.strokeStyle = 'rgba(96,120,140,0.5)';
         g.stroke();
       }
+    }
+    // terrazzo: thousands of tiny stone chips, so up close it is stone, not paint
+    const CHIPS = ['rgba(255,255,255,0.5)', 'rgba(92,116,138,0.2)', 'rgba(170,140,104,0.2)'];
+    for (let i = 0; i < 40000; i++) {
+      const w = (0.015 + Math.random() * 0.022) * m;
+      g.fillStyle = CHIPS[i % 3];
+      g.fillRect(Math.random() * s, Math.random() * s, w, w * (0.5 + Math.random()));
     }
 
     // wedges of light out to the doorways

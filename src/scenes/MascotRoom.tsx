@@ -14,6 +14,9 @@ import { Mascot } from '../three/Mascot';
 import { Glow, GradientSky, Twinkles } from '../three/Environment';
 import { mascotBus, placePlayer, walkTo } from '../three/playerState';
 import { Atmosphere, GroundShadows } from '../three/World';
+import { Model } from '../models';
+import { Scenery } from './scenery/Scenery';
+import { denSet } from './scenery/wilds';
 import { Pet, type PetId } from '../models/kenney';
 
 /** Imperative bridge so the DOM "Throw the ball" button can reach the 3D ball. */
@@ -266,6 +269,8 @@ export function MascotRoom() {
         <circleGeometry args={[1.9, 48]} />
         <meshStandardMaterial color="#e6ebfb" />
       </mesh>
+      <Scenery make={denSet} />
+      <Model id="telescope" position={[3.9, 0, -3.4]} fit={1.9} rotation-y={2.6} />
       <StarDome />
       <Constellations />
       <Planets />
