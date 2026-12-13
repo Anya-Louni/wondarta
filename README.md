@@ -63,8 +63,8 @@ moved by `src/three/Mascot.tsx`.
 - **Animals and flowers** are downloaded models with true proportions (Poly Pizza, CC BY 3.0 / public domain), loaded by `src/models/real.tsx`. A model built in code stands in while a file streams in, and card pictures switch to the real model once it has loaded.
 - **Organs** come from BodyParts3D, built from MRI scans (CC BY-SA 2.1 JP). Every organ keeps its true place in one body frame, so they assemble into a torso with no hand placement: the Science room shows them in a turning glass anatomy torso, and *Build a Body* has kids put them back one by one.
 - **Sounds** in *Sound Safari* are real field recordings (BigSoundBank CC0, Wikimedia Commons).
-
-- **Everything else is modelled in code.** 85 models (animals, dinosaurs, sports gear, sea life, instruments and more) and the full set dressing of every room are built by `src/models/` and `src/scenes/scenery/`, so they add nothing to download.
+- **Trees, rocks and plants** also use Kenney's Nature Kit (CC0).
+- **The rest is modelled in code.** 85 models (animals, dinosaurs, sports gear, sea life, instruments and more) and most of each room's set dressing are built by `src/models/` and `src/scenes/scenery/`, so they add nothing to download.
 
 Game types with their own boards: `sound-match` (Sound Safari), `build-flower` (build a flower from the roots up and the outside in), `body-build` (3D, lazy-loaded). Hotspot cards are split into **Learn / Where / Play** tabs so a child sees one thing at a time.
 
