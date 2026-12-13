@@ -3,6 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { useGameOn } from './activities/puzzles/Board3D';
 import { PerformanceMonitor, useProgress } from '@react-three/drei';
 import { useTranslation } from 'react-i18next';
+import type { SceneId } from './types/content';
 import { useApp } from './state/store';
 import { player } from './three/playerState';
 import { ANTIALIAS, useQuality } from './three/quality';
@@ -22,6 +23,7 @@ import { InfoCard } from './ui/InfoCard';
 import { AskPanel } from './ui/AskPanel';
 import { PremiumPanel } from './ui/Premium';
 import { MascotRoomUI } from './ui/MascotRoomUI';
+import { LoadingWorld } from './ui/LoadingWorld';
 import { WondooAvatar } from './ui/Parts';
 
 class GlBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
@@ -119,29 +121,28 @@ function Warmup({ onReady }: { onReady: (ready: boolean) => void }) {
   return null;
 }
 
-/** While a world's models stream in, a small card says so instead of an empty sky. */
-function Loading({ warming }: { warming: boolean }) {
+/** Models that still stream in once a world is open get a small card. */
+function Loading() {
   const { t } = useTranslation();
   const { active, progress } = useProgress();
   const [show, setShow] = useState(false);
   // only for real waits: a quick load never flashes the card
   useEffect(() => {
-    if (!active && !warming) return setShow(false);
+    if (!active) return setShow(false);
     const id = window.setTimeout(() => setShow(true), 400);
     return () => window.clearTimeout(id);
-  }, [active, warming]);
+  }, [active]);
   if (!show) return null;
   return (
     <div className="slab loading-card" role="status">
       <WondooAvatar />
       <span>{t('app.loading')}</span>
-      <progress value={active ? progress : undefined} max={100} />
+      <progress value={progress} max={100} />
     </div>
   );
 }
 
-function SceneSwitch() {
-  const scene = useApp((s) => s.scene);
+function SceneSwitch({ scene }: { scene: SceneId }) {
   switch (scene) {
     case 'hub':
       return <Hub />;
@@ -171,6 +172,17 @@ export default function App() {
   const recordVisit = useApp((s) => s.recordVisit);
   const dpr = useQuality((s) => s.dpr);
   const [ready, setReady] = useState(false);
+  // Building a world holds the page up, so the loading screen is drawn first and the world starts a moment later.
+  const [stage, setStage] = useState(scene);
+  useEffect(() => {
+    if (stage === scene) return;
+    const id = window.setTimeout(() => {
+      setReady(false);
+      setStage(scene);
+    }, 80);
+    return () => window.clearTimeout(id);
+  }, [stage, scene]);
+  const warming = !ready || stage !== scene;
 
   useEffect(() => {
     recordVisit();
@@ -184,7 +196,7 @@ export default function App() {
     <>
       <GlBoundary fallback={<div className="toast">{t('app.glError')}</div>}>
         <Canvas
-          frameloop={gameOn || !ready ? 'never' : 'always'}
+          frameloop={gameOn || warming ? 'never' : 'always'}
           shadows="percentage"
           dpr={dpr}
           gl={{ antialias: ANTIALIAS, powerPreference: 'high-performance', toneMappingExposure: 1.05 }}
@@ -195,12 +207,13 @@ export default function App() {
           <FitView />
           {import.meta.env.DEV && <DevHandle />}
           <Suspense fallback={null}>
-            <SceneSwitch key={scene} />
-            <Warmup key={`warm-${scene}`} onReady={setReady} />
+            <SceneSwitch key={stage} scene={stage} />
+            <Warmup key={`warm-${stage}`} onReady={setReady} />
           </Suspense>
         </Canvas>
       </GlBoundary>
-      <Loading warming={!ready} />
+      <LoadingWorld warming={warming} />
+      {!warming && <Loading />}
 
       <Hud />
       {openHotspot && <InfoCard key={openHotspot} hotspotId={openHotspot} />}

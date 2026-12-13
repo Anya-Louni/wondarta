@@ -11,21 +11,62 @@
     <meta property="og:type" content="website" />
     <meta name="robots" content="index, follow" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cdefs%3E%3CradialGradient id=%27g%27 cx=%27.35%27 cy=%27.3%27 r=%27.8%27%3E%3Cstop offset=%270%27 stop-color=%27%23fff%27/%3E%3Cstop offset=%27.5%27 stop-color=%27%238fd6fb%27/%3E%3Cstop offset=%271%27 stop-color=%27%231f9be0%27/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%2711%27 fill=%27url(%23g)%27/%3E%3Ccircle cx=%2716.5%27 cy=%2715%27 r=%273%27 fill=%27%2362cf4c%27/%3E%3C/svg%3E" />
+    <link rel="preload" as="image" href="/images/loading/door.webp" type="image/webp" />
     <style>
-      /* shown before the app's code arrives; React replaces it */
-      body { margin: 0; background: linear-gradient(180deg, #7cc8f0, #e6f5fc); min-height: 100vh; }
-      .splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-      .splash-orb { inline-size: 72px; block-size: 72px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #8fd6fb 50%, #1f9be0); box-shadow: 0 10px 30px rgba(20, 60, 110, 0.25); animation: splash-bob 1.4s ease-in-out infinite; }
-      .splash-name { margin: 0; font-size: 34px; font-weight: 800; color: #14284b; letter-spacing: 0.5px; }
-      @keyframes splash-bob { 50% { transform: translateY(-10px); } }
-      @media (prefers-reduced-motion: reduce) { .splash-orb { animation: none; } }
+      /* The loading screen. It is here, not in the app's styles, so it shows before the code arrives;
+         the app draws the same picture (src/ui/LoadingWorld.tsx) while a world gets ready. */
+      body { margin: 0; background: linear-gradient(180deg, #8fc8fb, #d9f0fb 55%, #a5d393 62%, #86c06c); min-height: 100vh; }
+      .splash { --door: #3aa0ff; --door-glow: #d8f0ff; position: fixed; inset: 0; z-index: 10; overflow: hidden; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity 0.5s ease; }
+      .splash.leaving { opacity: 0; pointer-events: none; }
+      /* one 16:9 stage that always covers the screen, so the light and Wondoo stay in place on it */
+      .splash-set { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
+      .splash-set > * { position: absolute; }
+      /* the doorway in the picture is see-through: this light shines from behind it */
+      .splash-light { left: 33%; top: 26%; width: 34%; height: 60%; background: radial-gradient(closest-side, #fff 12%, var(--door-glow) 48%, var(--door)); }
+      .splash-swirl { left: 35%; top: 29.7%; width: 30%; aspect-ratio: 1; border-radius: 50%; opacity: 0.6; background: repeating-conic-gradient(transparent 0, var(--door) 10%, transparent 20%); -webkit-mask: radial-gradient(closest-side, transparent 12%, #000 60%, transparent); mask: radial-gradient(closest-side, transparent 12%, #000 60%, transparent); animation: splash-turn 9s linear infinite; }
+      .splash-door { inset: 0; width: 100%; height: 100%; }
+      .splash-halo { left: 30%; top: 30%; width: 40%; height: 66%; background: radial-gradient(closest-side, var(--door-glow), transparent); mix-blend-mode: soft-light; animation: splash-glow 2.4s ease-in-out infinite; }
+      .splash-wondoo { left: 61%; top: 48%; width: 12.5%; animation: splash-float 3s ease-in-out infinite; }
+      .splash-shade { left: 62.5%; top: 88.5%; width: 9%; height: 3%; border-radius: 50%; background: radial-gradient(closest-side, rgba(20, 60, 30, 0.4), transparent); }
+      .splash-card { position: absolute; left: 0; right: 0; bottom: max(24px, 9vh); margin: 0 auto; width: max-content; max-width: calc(100vw - 48px); box-sizing: border-box; padding: 12px 26px 16px; border-radius: 24px; text-align: center; color: #0c2436; background: rgba(250, 253, 255, 0.86); box-shadow: 0 0 0 1px rgba(16, 78, 125, 0.16), 0 14px 36px rgba(8, 56, 100, 0.28); }
+      .splash-name { margin: 0; font-size: 26px; line-height: 1.25; font-weight: 800; }
+      .splash-say { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: #29465c; }
+      .splash-bar { position: relative; height: 8px; min-width: 200px; margin-top: 10px; border-radius: 99px; overflow: hidden; background: rgba(16, 78, 125, 0.14); }
+      .splash-bar::after { content: ""; position: absolute; inset: 0; width: 45%; border-radius: 99px; background: linear-gradient(180deg, #a6ef8a, #52c63f 49%, #3aaf2e 51%, #5fd24a); animation: splash-slide 1.5s ease-in-out infinite alternate; }
+      @keyframes splash-turn { to { transform: rotate(360deg); } }
+      @keyframes splash-glow { 50% { opacity: 0.45; } }
+      @keyframes splash-float { 50% { transform: translateY(-9%); } }
+      @keyframes splash-slide { to { transform: translateX(123%); } }
+      @media (max-aspect-ratio: 1/1) {
+        .splash-wondoo { left: 52.4%; top: 49%; width: 9%; }
+        .splash-shade { display: none; }
+      }
+      @media (max-height: 480px) {
+        .splash-card { bottom: 10px; padding: 8px 18px 10px; }
+        .splash-name { font-size: 19px; }
+        .splash-say { font-size: 13px; }
+        .splash-bar { margin-top: 6px; min-width: 150px; }
+        .splash-wondoo { left: 64%; }
+        .splash-shade { left: 65.5%; }
+      }
+      @media (prefers-reduced-motion: reduce) { .splash * , .splash *::after { animation: none !important; } .splash-bar::after { width: 100%; } }
     </style>
   </head>
   <body>
     <div id="root">
       <div class="splash" role="status">
-        <div class="splash-orb"></div>
-        <p class="splash-name">Wondarta</p>
+        <div class="splash-set">
+          <div class="splash-light"></div>
+          <div class="splash-swirl"></div>
+          <img class="splash-door" src="/images/loading/door.webp" alt="" />
+          <div class="splash-halo"></div>
+          <div class="splash-shade"></div>
+          <img class="splash-wondoo" src="/images/loading/wondoo.webp" alt="" />
+        </div>
+        <div class="splash-card">
+          <p class="splash-name">Wondarta</p>
+          <div class="splash-bar"></div>
+        </div>
       </div>
     </div>
     <noscript>Wondarta needs JavaScript to run. Please turn it on, or ask a grown-up to help.</noscript>

@@ -613,7 +613,7 @@ html[lang='ar'] .section-title { letter-spacing: 0; }
 @keyframes fade-out { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  *:not(.sheet), *::before, *:not(.sheet)::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *:not(.sheet), *::before, *:not(.sheet)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
 /* ---------------------------------------------------------------- settings (grown-up corner) */
@@ -849,8 +849,7 @@ html[lang='ar'] .section-title { letter-spacing: 0; }
   cursor: pointer;
 }
 .card-tab.on { background: var(--accent, var(--sky-500)); color: #fff; box-shadow: var(--shadow-key); }
-.card-tab.invite { animation: invite 1.6s ease-in-out infinite; }
-@keyframes invite { 0%, 100% { box-shadow: 0 0 0 0 rgba(58, 160, 255, 0); } 50% { box-shadow: 0 0 0 4px rgba(58, 160, 255, 0.28); } }
+.card-tab.invite { box-shadow: 0 0 0 2px rgba(58, 160, 255, 0.35); }
 .read-more { margin-block-start: 6px; }
 .answer-links { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-block-start: 8px; }
 .small-cta { margin-block-start: 12px; block-size: 40px; font-size: var(--fs-sm); }
@@ -1097,6 +1096,9 @@ html[dir='rtl'] .wonder-tour { translate: 50% 0; }
 .oops { position: fixed; inset: 0; margin: auto; inline-size: min(360px, calc(100% - 32px)); block-size: fit-content; padding: 22px; text-align: center; display: grid; gap: 14px; font-weight: 600; }
 .loading-card { position: fixed; z-index: 40; inset-block-end: 28px; inset-inline: 0; margin-inline: auto; inline-size: fit-content; display: flex; align-items: center; gap: 12px; padding: 10px 18px; font-weight: 700; }
 .loading-card progress { inline-size: 120px; }
+/* the loading screen (index.html) has the stage to itself; only the top buttons stay */
+.splash { font-family: var(--font); }
+.splash ~ :is(.welcome, .wonder-tour, .loading-card, .info, .toast), .splash ~ * .toast { visibility: hidden; }
 
 .premium-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; background: linear-gradient(135deg, #ffe08a, #f5a23b); color: #5a3a00; font-size: 12px; font-weight: 800; vertical-align: middle; }
 .premium-tag svg.i { inline-size: 12px; block-size: 12px; }

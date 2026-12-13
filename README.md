@@ -58,6 +58,10 @@ seams and a zip, with his own blue arms sticking out of the hem. He has no mouth
 eyes, ears and arms do the talking. He is modelled in code (`src/three/wondoo.ts`) and
 moved by `src/three/Mascot.tsx`.
 
+The loading screen is Wondoo beside a doorway, lit in the colour of the world behind it. The
+picture is rendered from the game's own models, and shows before the app's code arrives
+(`index.html`, then `src/ui/LoadingWorld.tsx`).
+
 ### Real models, real sounds, real anatomy
 
 - **Animals and flowers** are downloaded models with true proportions (Poly Pizza, CC BY 3.0 / public domain), loaded by `src/models/real.tsx`. A model built in code stands in while a file streams in, and card pictures switch to the real model once it has loaded.
