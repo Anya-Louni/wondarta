@@ -33,22 +33,40 @@ The keys are read **only by the Vite dev proxy** (`vite.config.ts`) and are neve
 ### The Great Hall
 
 The hub is the room kids see first, so it is dressed: the floor is one inlaid
-medallion texture (`hallFloorTexture`) with a pale walkway running to each
-doorway and a warm amber one to Wondoo's Den, a planted ring circles the
-colonnade, and the fountain has flowing water and two fish in it. The ornament
-lives in `src/scenes/hubDecor.tsx` (garden ring, drifting petals, butterflies,
-pennants, lamp posts, benches, planters), and every piece of it is trimmed or
-dropped on the low graphics tier. Lamp posts glow with an emissive globe and a
-painted pool of light rather than real point lights, which each cost every lit
-pixel in the scene.
+medallion texture (`hallFloorTexture`) with a path running to each doorway and a warm
+amber one to Wondoo's Den, a planted ring circles the colonnade, and the fountain has
+flowing water and fish that leap (tap one mid-air to catch it for the journal). Doorways
+reflect in the polished floor, footsteps light it up, and the sky and hills outside are one
+small panorama. The sun shadows are drawn a few times while the models load, then frozen.
+The ornament lives in `src/scenes/hubDecor.tsx` and `src/scenes/hallLife.tsx`, and is
+trimmed on the low graphics tier.
+
+### Ask a question, walk through the answer
+
+A child asks Wondoo anything and gets a small 3D world to walk through, not a paragraph.
+
+- **Three worlds are built by hand**, with their sources listed: a volcano cut open, the solar system and the water cycle (`src/content/wonders.ts`).
+- **Any other question** gets a world made from its Wikipedia article (`src/scenes/QuestionWorld.tsx`): a place that fits, the article's picture, and up to three stops. The walk is a short story: what you can see, the hidden reason, then the surprise.
+- **The AI only arranges the source.** It picks from a fixed list of places and models and restates the article. A stop with a number that is not in the article is dropped.
+- **Without the AI** the world is still built, from the article's own words.
+- Wondoo leads the walk and floats to a free spot on screen at each stop, so he stays clear of the model, the labels and the panel (`src/scenes/wonderGuide.tsx`).
+
+### Wondoo
+
+Wondoo is an octopus in a rabbit costume: a padded suit with a hood, one ear up and one folded, stitched
+seams and a zip, with his own blue arms sticking out of the hem. He has no mouth, so his
+eyes, ears and arms do the talking. He is modelled in code (`src/three/wondoo.ts`) and
+moved by `src/three/Mascot.tsx`.
 
 ### Real models, real sounds, real anatomy
 
-- **Animals and flowers** are downloaded models with true proportions (Poly Pizza, CC BY 3.0 / public domain), loaded by `src/models/real.tsx`. The old procedural toys stay as the instant placeholder while a file streams in, and card pictures switch to the real model once it has loaded.
+- **Animals and flowers** are downloaded models with true proportions (Poly Pizza, CC BY 3.0 / public domain), loaded by `src/models/real.tsx`. A model built in code stands in while a file streams in, and card pictures switch to the real model once it has loaded.
 - **Organs** come from BodyParts3D, built from MRI scans (CC BY-SA 2.1 JP). Every organ keeps its true place in one body frame, so they assemble into a torso with no hand placement: the Science room shows them in a turning glass anatomy torso, and *Build a Body* has kids put them back one by one.
 - **Sounds** in *Sound Safari* are real field recordings (BigSoundBank CC0, Wikimedia Commons).
 
-New game types: `sound-match` (Sound Safari), `build-flower` (build a flower from the roots up and the outside in), `body-build` (3D, lazy-loaded). Hotspot cards are split into **Learn / Where / Play** tabs so a child sees one thing at a time.
+- **Everything else is modelled in code.** 85 models (animals, dinosaurs, sports gear, sea life, instruments and more) and the full set dressing of every room are built by `src/models/` and `src/scenes/scenery/`, so they add nothing to download.
+
+Game types with their own boards: `sound-match` (Sound Safari), `build-flower` (build a flower from the roots up and the outside in), `body-build` (3D, lazy-loaded). Hotspot cards are split into **Learn / Where / Play** tabs so a child sees one thing at a time.
 
 ### The atlas layer
 
@@ -133,6 +151,7 @@ The scenes are fill-rate bound, so quality is decided at runtime (`src/three/qua
 the drawing buffer is capped at ~2.3 Mpx however large the window is, drei's
 `PerformanceMonitor` tunes the pixel ratio inside that cap, and a sustained shortfall
 drops to a `low` tier (fewer bubbles, no sparkles, thinner scatter, smaller shadow map).
+Phones and weaker machines start there; tablets start on the full tier.
 Grown-ups can force it from the hub's cog: **Picture → Smooth**. Materials avoid
 clearcoat/iridescence/sheen, the Frutiger Aero gloss comes from the environment map
 instead, which is far cheaper per pixel.
@@ -150,8 +169,8 @@ security and cross-origin headers, and two small functions in `netlify/functions
 3. Deploy. The keys stay on the server; the browser only ever calls `/api/...`.
 
 Without the keys the site still works: every world, fact, quiz and game is curated and
-offline. Only the AI features (chat with Wondoo, "Ask about anything", Wikipedia
-"Learn more") switch off, and Wondoo naps instead.
+offline. The AI features (chat with Wondoo, AI-written answers, "Learn more") switch off and
+Wondoo naps instead. A question still opens a world made from its Wikipedia article.
 
 The relay (`netlify/relay.mjs`) only forwards the two calls the app makes, caps reply size,
 and limits each visitor to 20 requests a minute.
@@ -180,10 +199,16 @@ src/
   scenes/
     Hub.tsx                 walkable atrium: 11 category portals + separate Den portal
     MiniScene.tsx           the reusable mini-scene template
-    themes.tsx              9 reskins of the template (colours + decor only)
+    themes.tsx              the nine rooms that use the template
+    scenery/                set dressing for every room, built in code, one mesh each
+    Aquarium.tsx            the ocean floor
+    Wonder.tsx              question worlds: the hand-built ones and the shared tour
+    QuestionWorld.tsx       the world for any other question
+    wonderGuide.tsx         camera and Wondoo's path through a question world
     LivingWorld.tsx         FLAGSHIP (Animals): savanna, forest, pond
     MascotRoom.tsx          Wondoo's Den (Play / Chat / Sleep)
   activities/               quiz, video, audio-match and every puzzle and game
+  models/                   the modelling kit, code-built models and downloaded ones
   llm/                      transport (rate limits, quota → sleep), prompts, guards
   wiki/wikipedia.ts         retrieval: search → intro extract, per-language editions
   ui/                       glass card, HUD, Ask panel, badges, clickable narration
@@ -191,7 +216,7 @@ src/
 netlify/                    the two key-holding API functions and their shared relay
 ```
 
-**Reuse is the point.** The flagship and all nine mini-scenes run on the same `SceneShell`, `Hotspot`, `InfoCard` and activity components. Adding a category means adding a `facts.json` and a theme entry.
+**Reuse is the point.** The flagship and all nine mini-scenes run on the same `SceneShell`, `Hotspot`, `InfoCard` and activity components. Adding a category means adding a `facts.json`, a theme entry and its scenery.
 
 ## Content accuracy system
 
@@ -221,7 +246,7 @@ Every fact was compared against web sources on 2026-09-19. Where a claim needed 
 
 ### Review workflow (required before release)
 
-Each `facts.json` has a `review` block. On 2026-10-09 every fact was searched on the web and compared with independent sources; the links sit next to each fact in `sources`. Facts that did not match were corrected (for example the Great Barrier Reef length and the heaviest blue whale heart). The French and Arabic text has not been read by a native speaker yet. Notes are in each file's `review.notes`; for example, the Arabic collective noun for a pride of lions (زُمْرة) should be confirmed.
+Each `facts.json` has a `review` block. On 2026-10-09 every fact was searched on the web and compared with independent sources; the links sit next to each fact in `sources`. Facts that did not match were corrected (for example the Great Barrier Reef length and the heaviest blue whale heart). A native speaker has read the French and Arabic text. Notes are in each file's `review.notes`.
 
 ## Internationalization
 
@@ -243,8 +268,8 @@ Each `facts.json` has a `review` block. On 2026-10-09 every fact was searched on
 
 ## Usage shape (business logic only, no payments)
 
-- "Ask about anything" allows **3 uses per free session** (`FREE_ASKS_PER_SESSION` in `src/state/store.ts`). `plan: 'unlimited'` is the hook for a future subscription.
-- Mascot Room chat and Play are **not** counted against that limit. They are bounded only by the free API tier.
+- Every world, fact, game and question world is free. The AI-written words are the Premium part.
+- Free explorers get **3 AI answers** and **5 chat messages** per visit (`FREE_ASKS_PER_SESSION` and `FREE_CHATS_PER_SESSION` in `src/state/store.ts`). `plan: 'premium'` lifts both. Premium is not on sale yet.
 - The client-side rate limiter keeps Gemini under about 12 RPM and Groq under about 25 RPM. Any 429 or quota response flips the provider to `exhausted`, which is the automatic trigger for Wondoo's **Sleep** state. There are zero API calls while asleep, and every scene keeps working.
 - A persisted tally (days visited, topics explored) lives in `localStorage` and is wrapped in try/catch.
 
@@ -262,15 +287,15 @@ Each `facts.json` has a `review` block. On 2026-10-09 every fact was searched on
 See **[CREDITS.md](CREDITS.md)** for full attribution. The app also has a Credits panel, behind the small cog on the hub (the same quiet menu holds the language switch, so kids see fewer controls).
 
 
-- **3D:** `src/models/` holds 68 procedural "toy" models: animals, dinosaurs, sports gear, organs and portal emblems. They are built in code from cached primitives, so there are zero downloads. Each model is baked once into one mesh per material (about 4–8 draw calls per animal) and cloned for every instance. The same models render the picture thumbnails used in puzzles when there is no Wikimedia photo (for example, offline). The app uses no emoji anywhere; UI icons come from `lucide-react` (tree-shaken). Kenney CC0 packs are used for set dressing: see the next bullet.
+- **3D, built in code:** `src/models/` holds 85 models: animals, dinosaurs, sports gear, organs, instruments, sea life and portal emblems. They need no download. Colour and soft shading live in the vertices, so a whole dinosaur or a whole stadium can be one mesh and one draw call. The same models render the picture thumbnails used in puzzles when there is no Wikimedia photo (for example, offline). The app uses no emoji anywhere; UI icons come from `lucide-react` (tree-shaken).
+- **3D, downloaded:** 22 animals and flowers (Poly Pizza) and 9 anatomy files (BodyParts3D). See "Real models, real sounds, real anatomy".
 - **Kenney (CC0):** 39 **Nature Kit** models (trees, rocks, plants, logs, lily pads and more) dress the scenes. They are recoloured by material name to match our palette. 5 animated **Cube Pets** are Wondoo's plush friends in the Den; tap one and it dances. **Interface Sounds** and **UI Audio** provide the UI sounds, mapped in `public/audio/manifest.json`. Only the files used are shipped (about 1.3 MB), each scene loads its own models lazily, and Kenney's license files sit next to the assets.
-- **Lighting:** image-based lighting comes from a few light panels rendered once into a cube map, so no HDR file is downloaded. Contact shadows are rendered once per scene. There is no post-processing pass. The Living World measured 59 fps, 130 draw calls, on the dev machine.
+- **Lighting:** image-based lighting comes from a few light panels rendered once into a cube map, so no HDR file is downloaded. Contact shadows are rendered once per scene. There is no post-processing pass.
 - **Audio:** Kenney CC0 UI sounds (see above). The WebAudio synth is still the fallback if a file fails to load.
 - **Photos/video:** optional, fetched from Wikipedia/Wikimedia Commons when online and always credited. The Mona Lisa and portraits are public-domain Commons images. The owl hotspot uses a Commons video when one exists; otherwise it shows a picture show of curated facts.
 
 ## Known gaps
 
-- A native-speaker read of the French and Arabic text (see above).
 - The Arabic voice's dataset licence is not stated by its author, and Arabic speech recognition is weaker than English or French.
 - Game boards use the worlds' low-poly models; only the X-ray (scanned organs) and the fossil dig (a 1905 museum drawing) are true to life. The lion game shows a maned lion because no free lioness model exists yet.
 

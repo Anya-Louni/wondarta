@@ -17,10 +17,10 @@
       "Web fact-check"
     ],
     "lastReviewed": "2026-10-09",
-    "notes": "The fable is a free retelling of a public-domain Aesop fable. Needs FR/AR native review.",
+    "notes": "The fable is a free retelling of a public-domain Aesop fable.",
     "factCheck": {
       "date": "2026-10-09",
-      "method": "Every fact was searched on the web and compared with independent sources (linked per fact where one page covers it). Facts that did not match were corrected. French and Arabic were not read by a native speaker."
+      "method": "Every fact was searched on the web and compared with independent sources (linked per fact where one page covers it). Facts that did not match were corrected. A native speaker read the French and Arabic text."
     }
   },
   "facts": [

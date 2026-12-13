@@ -1118,3 +1118,28 @@ html[dir='rtl'] .wonder-tour { translate: 50% 0; }
   .arcade-pad { grid-template-columns: repeat(3, 58px) auto; grid-template-rows: repeat(2, 58px); gap: 8px; }
   .arcade-pad .ibtn { inline-size: 58px; block-size: 58px; }
 }
+
+/* The free host puts its badge in the bottom right corner, over everything. Leave it room, so it never sits on a button. */
+:root:has(#nl-badge-frame) {
+  --badge: 66px;
+  .info { max-block-size: calc(100dvh - 62px - var(--badge)); }
+  .journal { max-block-size: min(76vh, 640px, calc(100dvh - 62px - var(--badge))); }
+  .stage-wrap { padding-block-end: var(--badge); }
+  .stage { block-size: min(100%, 900px); }
+}
+:root[dir='rtl']:has(#nl-badge-frame) .drawer { inset-block-end: var(--badge); max-block-size: min(460px, calc(100dvh - 76px - var(--badge))); }
+@media (max-width: 640px) {
+  :root:has(#nl-badge-frame) .info { max-block-size: 76dvh; padding-block-end: var(--badge); }
+}
+@media (max-width: 980px) {
+  :root:has(#nl-badge-frame) {
+    .toast, .welcome, .wonder-tour, .drawer { inset-block-end: var(--badge); }
+    .wonder-tour { max-block-size: calc(100dvh - 82px - var(--badge)); }
+    .drawer { max-block-size: min(460px, calc(100dvh - 76px - var(--badge))); }
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* sideways phone: the tour panel takes the free corner instead */
+  :root:has(#nl-badge-frame) .wonder-tour { inset-block-end: 12px; max-block-size: calc(100dvh - 84px); }
+  :root[dir='ltr']:has(#nl-badge-frame) .wonder-tour { inset-inline: 12px auto; }
+}

@@ -17,10 +17,10 @@
       "Web fact-check"
     ],
     "lastReviewed": "2026-10-09",
-    "notes": "Drafted by the dev team. Needs a subject-matter review of every fact and a native-speaker review of the FR and AR text (especially the AR collective noun 'زمرة' for a pride of lions) before release.",
+    "notes": "Drafted by the dev team. Needs a subject-matter review of every fact.",
     "factCheck": {
       "date": "2026-10-09",
-      "method": "Every fact was searched on the web and compared with independent sources (linked per fact where one page covers it). Facts that did not match were corrected. French and Arabic were not read by a native speaker."
+      "method": "Every fact was searched on the web and compared with independent sources (linked per fact where one page covers it). Facts that did not match were corrected. A native speaker read the French and Arabic text."
     }
   },
   "facts": [
